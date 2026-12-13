@@ -21,5 +21,9 @@ Set `REPORTS_ROOT = ~/reports` (keep records out of this public repository; see 
   - `npm run compat:redux`: check the Redux binding against real RTK 1.9 and 2.x, installed in isolated folders. Run it after changing `@syncline/redux`.
   - `npm run test:browsers -- chrome firefox ios`: IndexedDB in real browsers, with several tabs and killed processes. Run it after changing `@syncline/storage-indexeddb` or how engines share data.
   - `npm run test:native -- ios` (or `android`): the native SQLite module in a generated React Native app. Needs Xcode or a running emulator. Run it after changing `@syncline/storage-sqlite` or `@syncline/core/sql`.
+  - `npm run test:examples`: install the examples from packed packages and check them (the web one in headless Chrome against the example server). Run it after changing a public API or the examples.
+  - `npm run pack`: pack every package into `.packs/`, as npm would publish it. The examples install from there.
+  - `npm run example:server`: the sync server the examples use, on port 8787 (Node 22.13+).
+  - `node scripts/release.mjs <version>`: prepare a release; the steps are in `docs/RELEASING.md`. Publishing happens only from CI, on a tag, after the user approves.
   - `npm run api:update`: rewrite `api/*.api.md` after an intended public API change
 - New decisions go in `docs/adr/` (copy `0000-template.md`).
