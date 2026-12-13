@@ -19,6 +19,8 @@ export type SyncErrorCode =
   /** A local write was invalid: bad fields, unknown collection, missing record. */
   | 'INVALID'
   | 'NOT_FOUND'
+  /** The device has no room left. The change was not stored. */
+  | 'STORAGE_FULL'
   /** The engine is closed or not opened. */
   | 'CLOSED';
 

@@ -114,6 +114,8 @@ export interface SyncEvents {
   rejected: RejectedEvent;
   /** `manual` policy: the server did not apply an op because the record changed meanwhile. */
   conflict: ConflictRow;
+  /** Ids of conflicts that are gone: dismissed, or wiped. */
+  resolved: string[];
   /** Something failed that the app may want to log. Syncing continues or retries. */
   error: Error;
 }
@@ -187,6 +189,7 @@ class Changes {
   private byCollection = new Map<string, { upserted: Map<string, SyncRecord>; removed: Set<string> }>();
   readonly rejected: RejectedEvent[] = [];
   readonly conflicts: ConflictRow[] = [];
+  readonly resolved: string[] = [];
 
   private entry(collection: string) {
     let e = this.byCollection.get(collection);
@@ -210,6 +213,19 @@ class Changes {
     }
     return out;
   }
+}
+
+/**
+ * What engines on the same data tell each other after a commit. It names records instead of
+ * carrying them: the receiver reads them itself, so it can never put an old value over a newer one.
+ */
+interface PeerMessage {
+  source: ChangeEvent['source'];
+  ids: { [collection: string]: string[] };
+  rejected: RejectedEvent[];
+  conflicts: ConflictRow[];
+  resolved: string[];
+  synced?: boolean;
 }
 
 const STATUSES = ['applied', 'merged', 'duplicate', 'conflict', 'rejected'];
@@ -251,7 +267,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const { storage, transport } = options;
   const logger = options.logger ?? silentLogger;
   const wallClock = options.wallClock ?? (() => Date.now());
-  const random = resolveRandom(options.random, logger);
+  const random = resolveRandom(options.random, logger, storage.random);
   const random01 = () => {
     const b = random(4);
     return ((b[0] as number) * 0x1000000 + (b[1] as number) * 0x10000 + (b[2] as number) * 0x100 + (b[3] as number)) / 0x100000000;
@@ -289,6 +305,12 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   let timerAt = 0;
   let current: Promise<SyncResult> | null = null;
   let queued: Promise<SyncResult> | null = null;
+  /** The current cycle is waiting for another engine's cycle to end. */
+  let waiting = false;
+  const { peers } = storage;
+  let stopListening = () => {};
+  /** When an engine on this data last finished a cycle. Only kept with peers. */
+  let syncedAt = 0;
 
   function setStatus(patch: Partial<SyncStatus>) {
     const next = { ...status, ...patch };
@@ -302,20 +324,72 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     if (!opened) throw syncError('CLOSED', 'syncline: call open() first');
   }
 
-  /** Run a transaction, then emit what it changed. */
-  async function withTx<T>(source: ChangeEvent['source'], fn: (tx: StorageTx, changes: Changes) => Promise<T>): Promise<T> {
+  /** Load the state that engines on the same data share. Whoever wrote last has the newest. */
+  async function loadState(tx: StorageTx) {
+    let id = await tx.getMeta('clientId');
+    if (!id) {
+      id = uuidv7(wallClock(), random);
+      await tx.setMeta('clientId', id);
+    }
+    const last = await tx.getMeta('hlc');
+    if (id !== clientId) clock = createHlcClock({ node: id, wallClock, last });
+    else if (last && last > (clock.last() ?? '')) clock.receive(last);
+    clientId = id;
+    seq = Number((await tx.getMeta('seq')) ?? '0') || 0;
+    cursor = JSON.parse((await tx.getMeta('cursor')) ?? 'null') as string | null;
+    if (peers) syncedAt = Number((await tx.getMeta('syncedAt')) ?? '0');
+  }
+
+  /** Run a transaction, then emit what it changed, here and in the other engines on this data. */
+  async function withTx<T>(source: ChangeEvent['source'], fn: (tx: StorageTx, changes: Changes) => Promise<T>, message?: PeerMessage): Promise<T> {
     const changes = new Changes();
     let pending = 0;
     const result = await storage.transaction(async (tx) => {
+      if (peers) await loadState(tx);
       const r = await fn(tx, changes);
       pending = await tx.countOps();
       return r;
     });
-    for (const e of changes.events(source)) emitter.emit('changed', e);
-    for (const r of changes.rejected) emitter.emit('rejected', r);
-    for (const c of changes.conflicts) emitter.emit('conflict', c);
+    const events = changes.events(source);
+    const { rejected, conflicts, resolved } = message ?? changes;
+    if (peers && !message && (events.length || rejected.length || conflicts.length || resolved.length || pending !== status.pending)) {
+      const ids: PeerMessage['ids'] = {};
+      for (const e of events) ids[e.collection] = e.upserted.map((r) => r.id).concat(e.removed);
+      peers.post({ source, ids, rejected, conflicts, resolved });
+    }
+    for (const e of events) emitter.emit('changed', e);
+    for (const r of rejected) emitter.emit('rejected', r);
+    for (const c of conflicts) emitter.emit('conflict', c);
+    if (resolved.length) emitter.emit('resolved', resolved);
     setStatus({ pending });
     return result;
+  }
+
+  /** Another engine committed something: read it and tell the app. */
+  async function onPeerMessage(message: PeerMessage) {
+    if (closed) return;
+    const before = clientId;
+    await withTx(
+      message.source,
+      async (tx, changes) => {
+        for (const collection of Object.keys(message.ids)) {
+          if (!hasOwn(collections, collection)) continue; // a newer version of the app
+          const ids = message.ids[collection] as string[];
+          const gone = new Set(ids);
+          for (const row of await tx.getRecords(collection, ids)) {
+            gone.delete(row.id);
+            changes.upsert(collection, toRecord(row.id, row.fields));
+          }
+          for (const id of gone) changes.remove(collection, id);
+        }
+      },
+      message,
+    );
+    if (clientId !== before) setStatus({ lastSyncedAt: null }); // wiped there
+    if (message.synced) {
+      setStatus({ lastSyncedAt: syncedAt });
+      if (!status.paused) scheduleAfterSuccess();
+    } else if (status.pending > 0) scheduleSync(debounceMs * 2); // in case that engine is gone by then
   }
 
   /** Visit every record of a collection, a page at a time, so memory use stays flat. */
@@ -447,6 +521,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   // --- Push ------------------------------------------------------------------------------------
 
   async function applyResult(tx: StorageTx, changes: Changes, op: OpRow, r: PushResult) {
+    // Another engine pushed the same op and already handled the answer, or wiped the data.
+    if (peers && !(await tx.listRecordOps(op.collection, op.recordId)).some((o) => o.opId === op.opId)) return;
     await tx.deleteOp(op.opId);
     if (r.status === 'rejected') {
       changes.rejected.push({ op: stripSent(op), code: String(r.code ?? 'REJECTED'), message: String(r.message ?? '') });
@@ -476,7 +552,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       });
       if (batch.length === 0) return answered;
 
-      const response = checkPushResponse(await transport.push({ protocol: PROTOCOL_VERSION, schemaVersion: options.schemaVersion, clientId, ops: batch.map(stripSent) }));
+      // The ops carry the client id: another engine may have wiped the data since.
+      const sender = (batch[0] as OpRow).clientId;
+      const response = checkPushResponse(await transport.push({ protocol: PROTOCOL_VERSION, schemaVersion: options.schemaVersion, clientId: sender, ops: batch.map(stripSent) }));
       if (decodeHlc(response.serverHlc)) clock.receive(response.serverHlc);
 
       const byId = new Map(batch.map((o) => [o.opId, o] as [string, OpRow]));
@@ -568,6 +646,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   async function pullAll(): Promise<number> {
     let pulled = 0;
+    if (peers) await storage.transaction(loadState);
     let snapshot = cursor === null;
     let seen = new Map<string, Set<string>>();
     let pageCursor = cursor;
@@ -577,13 +656,27 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     for (;;) {
       if (closed) throw syncError('CLOSED', 'syncline: engine is closed');
       let response: PullResponse;
+      const base = cursor;
+      const client = clientId;
+      /** True if another engine moved on since our request. Its answer no longer fits: start again from there. */
+      const overtaken = () => {
+        if (cursor === base && clientId === client) return false;
+        pageCursor = cursor;
+        snapshot = cursor === null;
+        seen = new Map();
+        return true;
+      };
       try {
         response = checkPullResponse(await transport.pull({ protocol: PROTOCOL_VERSION, schemaVersion: options.schemaVersion, clientId, cursor: pageCursor, limit: pullLimit }));
       } catch (err) {
         if (isSyncError(err) && err.code === 'RESET_REQUIRED' && !(snapshot && pageCursor === null) && resets++ < 3) {
           // Our cursor is older than the server's tombstones. Start a snapshot; the outbox stays.
           logger.info?.('syncline: server asked for a reset; starting a snapshot');
-          await storage.transaction((tx) => tx.setMeta('cursor', 'null'));
+          await storage.transaction(async (tx) => {
+            if (peers) await loadState(tx);
+            if (cursor === base) await tx.setMeta('cursor', 'null');
+          });
+          if (overtaken()) continue;
           cursor = null;
           pageCursor = null;
           snapshot = true;
@@ -597,7 +690,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       if (!finished && response.cursor === pageCursor) throw badResponse('hasMore without a new cursor');
       // spec §7.2: ignore unknown collections
       const known = response.changes.filter((ch) => hasOwn(collections, ch.collection));
-      await withTx('remote', async (tx, changes) => {
+      const current = await withTx('remote', async (tx, changes) => {
+        if (overtaken()) return false;
         const rows = await prefetch(tx, known);
         for (const ch of known) {
           if (snapshot) {
@@ -612,7 +706,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         if ((!snapshot || finished) && response.cursor !== null) await tx.setMeta('cursor', JSON.stringify(response.cursor));
         const last = clock.last();
         if (last) await tx.setMeta('hlc', last);
+        if (peers && finished) await tx.setMeta('syncedAt', String(wallClock()));
+        return true;
       });
+      if (!current) continue;
       pulled += response.changes.length;
       pageCursor = response.cursor;
       if (!snapshot || finished) cursor = pageCursor;
@@ -622,18 +719,28 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   // --- Cycle and scheduling ------------------------------------------------------------------
 
-  async function cycle(): Promise<SyncResult> {
+  async function cycle(since: number): Promise<SyncResult> {
+    waiting = false;
     if (closed || !opened) return { ok: false, pushed: 0, pulled: 0, error: syncError('CLOSED', 'syncline: engine is not open') };
     if (status.paused) return { ok: false, pushed: 0, pulled: 0, error: syncError(status.error ?? 'AUTH', `syncline: syncing is paused (${status.paused})`) };
-    setStatus({ syncing: true });
     let pushed = 0;
     let pulled = 0;
     try {
+      if (peers && since < Infinity) {
+        const pending = await storage.transaction(async (tx) => (await loadState(tx), tx.countOps()));
+        if (syncedAt >= since && pending === 0) {
+          setStatus({ lastSyncedAt: syncedAt, pending });
+          scheduleAfterSuccess();
+          return { ok: true, pushed, pulled };
+        }
+      }
+      setStatus({ syncing: true });
       pushed = await pushAll();
       pulled = await pullAll();
       attempt = 0;
       setStatus({ syncing: false, online: appOnline, error: null, lastSyncedAt: wallClock() });
       scheduleAfterSuccess();
+      peers?.post({ source: 'remote', ids: {}, rejected: [], conflicts: [], resolved: [], synced: true });
       return { ok: true, pushed, pulled };
     } catch (err) {
       const e = err instanceof Error ? err : new Error(String(err));
@@ -657,12 +764,16 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     }
   }
 
-  function sync(): Promise<SyncResult> {
+  /** `since`: a background sync has nothing to do if another engine completed one after this time. */
+  function sync(since = Infinity): Promise<SyncResult> {
     if (!current) {
-      current = cycle().then((r) => {
-        current = null;
-        return r;
-      });
+      waiting = true;
+      current = (peers ? peers.exclusive(() => cycle(since)) : cycle(since))
+        .catch((error: Error): SyncResult => ({ ok: false, pushed: 0, pulled: 0, error })) // the lock failed
+        .then((r) => {
+          current = null;
+          return r;
+        });
       return current;
     }
     if (!queued) {
@@ -686,7 +797,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     timerAt = at;
     timer = t.setTimeout(() => {
       timer = null;
-      if (status.started && appOnline && !status.paused && !closed) void sync();
+      if (status.started && appOnline && !status.paused && !closed) void sync(wallClock());
     }, Math.max(0, ms));
   }
 
@@ -710,21 +821,18 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       if (closed) throw syncError('CLOSED', 'syncline: engine is closed');
       await storage.open();
       let pending = 0;
-      let last: string | null = null;
       await storage.transaction(async (tx) => {
-        let id = await tx.getMeta('clientId');
-        if (!id) {
-          id = uuidv7(wallClock(), random);
-          await tx.setMeta('clientId', id);
-        }
-        clientId = id;
-        seq = Number((await tx.getMeta('seq')) ?? '0') || 0;
-        last = await tx.getMeta('hlc');
-        cursor = JSON.parse((await tx.getMeta('cursor')) ?? 'null') as string | null;
+        await loadState(tx);
         await tx.setMeta('schemaVersion', String(options.schemaVersion));
         pending = await tx.countOps();
       });
-      clock = createHlcClock({ node: clientId, wallClock, last });
+      if (peers) {
+        stopListening = peers.listen((message) => {
+          onPeerMessage(message as PeerMessage).catch((err) => {
+            if (!closed) emitter.emit('error', err as Error);
+          });
+        });
+      }
       opened = true;
       setStatus({ pending });
     },
@@ -741,7 +849,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       setStatus({ started: false });
     },
 
-    sync,
+    sync: () => sync(),
 
     setOnline(online) {
       appOnline = online;
@@ -809,7 +917,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
     async dismissConflict(id) {
       ensureOpen();
-      await storage.transaction((tx) => tx.deleteConflict(id));
+      await withTx('local', async (tx, changes) => {
+        await tx.deleteConflict(id);
+        changes.resolved.push(id);
+      });
     },
 
     status: () => ({ ...status }),
@@ -824,8 +935,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
     async wipe() {
       ensureOpen();
-      if (current) await current;
+      if (current && !waiting) await current;
       await withTx('local', async (tx, changes) => {
+        for (const c of await tx.listConflicts()) changes.resolved.push(c.id);
         for (const collection of Object.keys(collections)) {
           await eachRecord(tx, collection, async (row) => changes.remove(collection, row.id));
         }
@@ -843,9 +955,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     async close() {
       if (closed) return;
       clearTimer();
+      stopListening();
       setStatus({ started: false });
       closed = true;
-      if (current) await current.catch(() => undefined);
+      if (current && !waiting) await current.catch(() => undefined);
       if (opened) await storage.close();
     },
   };

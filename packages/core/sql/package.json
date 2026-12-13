@@ -1,0 +1,6 @@
+{
+  "main": "../dist/cjs/sql.js",
+  "module": "../dist/esm/sql.js",
+  "types": "../dist/esm/sql.d.ts",
+  "sideEffects": false
+}
