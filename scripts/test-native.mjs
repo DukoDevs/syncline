@@ -148,11 +148,13 @@ try {
   console.log(`  ${JSON.stringify(notes)}`);
   target.kill();
 
+  let previous = null;
   for (let i = 1; i <= kills; i++) {
     site.state.mode = 'crash';
     const started = site.waitFor('/ack', 60_000);
     target.start();
     const { generation: first } = await started;
+    const lost = previous !== null && first !== previous ? `the last check found ${previous}, the next start found ${first}` : null;
     await site.waitFor('/ack', 60_000); // at least one write, however slow the device is
     await sleep(Math.random() * 1500);
     target.kill();
@@ -163,9 +165,10 @@ try {
     target.start();
     const { generation, rows } = await found;
     target.kill();
+    previous = generation;
     const whole = rows.length === 20 && rows.every((g) => g === generation);
     const kept = generation >= acked && generation <= acked + 1;
-    line(`killed while writing, ${i} of ${kills}`, !whole ? `a transaction was cut in half: meta ${generation}, rows ${rows}` : !kept ? `${acked} was acknowledged, found ${generation}` : acked === first ? 'nothing was written before the kill' : null, `${acked - first} transactions, then all rows at ${generation}`);
+    line(`killed while writing, ${i} of ${kills}`, !whole ? `a transaction was cut in half: meta ${generation}, rows ${rows}` : !kept ? `${acked} was acknowledged, found ${generation}` : acked === first ? 'nothing was written before the kill' : lost, `${acked - first} transactions, then all rows at ${generation}`);
   }
 } catch (err) {
   line('run', String(err.message));

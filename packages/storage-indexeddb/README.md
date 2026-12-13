@@ -21,6 +21,7 @@ const engine = createSyncEngine({
 ## Good to know
 
 - **Browsers may delete site data** when space runs low, and Safari does after seven days of use without a visit to your site. Ask to keep it with `navigator.storage.persist()`. Firefox shows the user a question, so choose the moment.
+- **Chrome may throw the database away after a crash.** When we kill Chrome over and over in tests, it deletes a site's whole IndexedDB folder in about one round in twenty. It never drops only some commits. The engine then starts as a new device: synced data comes back with the first sync, but changes not yet synced are lost. Sync often, and keep important changes on the server.
 - **No room left:** the write is rejected with `code: 'STORAGE_FULL'`, and nothing of it is stored.
 - **Server-side rendering:** creating the storage is safe on a server. `open()` is not, so call it only in the browser.
 - **No IndexedDB** (some private modes): `open()` rejects. Fall back to `memoryStorage()`.

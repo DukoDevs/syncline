@@ -4,7 +4,8 @@ import { storageChecks } from '@syncline/core/testing';
 import { indexedDBStorage } from '@syncline/storage-indexeddb';
 
 const params = new URLSearchParams(location.search);
-const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+// `run` tells the test which page load a message comes from: a browser may also reopen old tabs.
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, run: params.get('run') }) });
 const make = (name) => indexedDBStorage({ name });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const assert = (ok, message) => {

@@ -25,7 +25,7 @@ function desktop(kind) {
   const binary = PATHS[kind].find((p) => p && existsSync(p));
   if (!binary) throw new Error(`${kind} not found; set ${kind.toUpperCase()} to its path`);
   const profile = mkdtempSync(join(tmpdir(), `syncline-${kind}-`));
-  if (kind === 'firefox') writeFileSync(join(profile, 'user.js'), 'user_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("toolkit.startup.max_resumed_crashes", -1);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
+  if (kind === 'firefox') writeFileSync(join(profile, 'user.js'), 'user_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("toolkit.startup.max_resumed_crashes", -1);\nuser_pref("browser.sessionstore.resume_from_crash", false);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
   let child = null;
   return {
     start(url) {
@@ -42,6 +42,15 @@ function desktop(kind) {
         // already gone
       }
       await gone;
+      // Helper processes may outlive the main one: wait, so that two browsers never share a profile.
+      for (let i = 0; i < 100; i++) {
+        try {
+          process.kill(-child.pid, 0);
+        } catch {
+          break;
+        }
+        await sleep(50);
+      }
       child = null;
       if (kind === 'firefox') for (const f of ['lock', '.parentlock']) rmSync(join(profile, f), { force: true });
     },
@@ -76,7 +85,7 @@ const PACKAGES = { '@syncline/core/testing': 'core/dist/esm/testing.js', '@syncl
 async function serve() {
   let sync;
   const posted = new Map();
-  const state = { acked: 0 };
+  const state = { acked: 0, run: '' };
   const reset = () => (sync = createSyncServer({ collections: { todos: {} } }));
   reset();
   const http = createServer(async (req, res) => {
@@ -90,6 +99,7 @@ async function serve() {
       for await (const chunk of req) text += chunk;
       const body = JSON.parse(text);
       res.setHeader('content-type', 'application/json');
+      if ((body.run ?? '') !== state.run) return res.end('{}'); // an old tab that the browser reopened
       if (path === '/reset') reset();
       if (path === '/ack') state.acked = body.generation;
       if (path === '/records') {
@@ -138,22 +148,32 @@ async function testBrowser(browser) {
     for (const r of all) line(r.name, r.error, `${r.ms} ms`);
     await browser.stop();
 
+    let previous = null;
     for (let i = 1; i <= kills; i++) {
       const started = site.waitFor('/ack', 60_000);
-      browser.start(`${site.url}/?mode=crash`);
+      site.state.run = `crash-${i}`;
+      browser.start(`${site.url}/?mode=crash&run=${site.state.run}`);
       const { generation: first } = await started;
+      // Chrome sometimes deletes a site's whole IndexedDB folder when it is killed (about one round in
+      // twenty on macOS). Our code cannot do that, and the engine handles it as a new device, so it is
+      // reported but does not fail. Losing only some acknowledged commits does.
+      const discarded = previous !== null && previous > 0 && first === 0;
+      if (discarded) console.log(`⚠ round ${i}: the browser discarded the whole database (the last check found ${previous})`);
+      const lost = previous !== null && first !== previous && !discarded ? `the last check found ${previous}, the next start found ${first}` : null;
       await site.waitFor('/ack', 60_000); // at least one write, however slow the machine is
       await sleep(Math.random() * 1200);
       await browser.stop();
       await sleep(300);
       const { acked } = site.state;
       const found = site.waitFor('/crash-state', 60_000);
-      browser.start(`${site.url}/?mode=check`);
+      site.state.run = `check-${i}`;
+      browser.start(`${site.url}/?mode=check&run=${site.state.run}`);
       const { generation, rows } = await found;
       await browser.stop();
+      previous = generation;
       const whole = rows.length === 20 && rows.every((g) => g === generation);
       const kept = generation >= acked && generation <= acked + 1;
-      line(`killed while writing, ${i} of ${kills}`, !whole ? `a transaction was cut in half: meta ${generation}, rows ${rows}` : !kept ? `${acked} was acknowledged, found ${generation}` : acked === first ? 'nothing was written before the kill' : null, `${acked - first} transactions, then all rows at ${generation}`);
+      line(`killed while writing, ${i} of ${kills}`, !whole ? `a transaction was cut in half: meta ${generation}, rows ${rows}` : !kept ? `${acked} was acknowledged, found ${generation}` : acked === first ? 'nothing was written before the kill' : lost, `${acked - first} transactions, then all rows at ${generation}`);
     }
   } catch (err) {
     line('run', String(err.message));
