@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 3 (Redux Toolkit binding). |
+| **Status** | Phase 4 (persistent storage). |
 | **Document owner** | Project maintainer |
 | **Last updated** | 2026-12-11 |
 | **Applies to** | `syncline` monorepo, all packages |
@@ -131,11 +131,11 @@ What no existing option combines:
 | `@syncline/core` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport | none | none |
 | `@syncline/redux` | Reducer, middleware, action creators, selectors, matchers for Redux Toolkit | none | `@reduxjs/toolkit` ≥1.9 **or** `redux` ≥4 (types only) |
 | `@syncline/react` | `useQuery`, `useRecord`, `useSyncStatus` for apps without Redux | none | `react` ≥18 |
-| `@syncline/storage-indexeddb` | Web storage on IndexedDB, plus multi-tab coordination | none | none |
+| `@syncline/storage-indexeddb` | Web storage on IndexedDB, shared safely by several tabs | none | none |
 | `@syncline/storage-sqlite` | React Native Turbo Module using the **operating system's own SQLite** (iOS `libsqlite3`, Android `android.database.sqlite`) | none | `react-native` (New Architecture) |
 | `@syncline/server` | Reference server and conformance suite on `node:http` and `node:sqlite` | none | none |
 
-Docs will include **"bring your own storage" recipes** for `op-sqlite`, `expo-sqlite` and MMKV. These are adapters users copy into their app. We never depend on those libraries.
+There are **"bring your own storage" recipes** for [`op-sqlite`](../compat/native/recipes/op-sqlite.ts) and [`expo-sqlite`](../compat/native/recipes/expo-sqlite.ts): about 20 lines that users copy into their app. We never depend on those libraries.
 
 ### 5.2 Runtime view
 
@@ -323,6 +323,8 @@ interface StorageAdapter {
   open(): Promise<void>;
   transaction<T>(fn: (tx: StorageTx) => Promise<T>): Promise<T>; // all-or-nothing, never overlapping
   close(): Promise<void>;
+  peers?: StoragePeers;  // how engines on the same data reach each other (browser tabs)
+  random?: RandomBytes;  // for platforms without crypto.getRandomValues
 }
 interface StorageTx {
   getRecord / getRecords / listRecords(page) / putRecord / deleteRecord      // the view the app reads
@@ -334,16 +336,19 @@ interface StorageTx {
 }
 ```
 
-Reads that grow with the data come in batches and pages (ADR 0021). Writes are one row at a time: adapters that cross a bridge (the native SQLite module) can buffer them and flush at commit. The contract tests in [`test/support/storage-contract.mjs`](../test/support/storage-contract.mjs) run against every adapter, and Phase 4 publishes them for users' own adapters.
+Reads that grow with the data come in batches and pages (ADR 0021). Writes are one row at a time, and the SQL adapter sends them to the native module together. `transaction` may only wait for the methods of `tx`, and what it commits must survive a power cut.
+
+The checks every adapter must pass are published as `@syncline/core/testing`. They run in any test framework, in a browser or on a phone.
 
 ### 9.2 Adapters
 
 | Adapter | Platform | Built on | Notes |
 |---|---|---|---|
 | `memoryStorage` | Any | JS Maps | Tests, SSR, prototyping |
-| `@syncline/storage-indexeddb` | Web, Electron | IndexedDB | Handles `QuotaExceededError`. One leader tab syncs, chosen with Web Locks, and others are notified through `BroadcastChannel`. Both APIs are feature-detected with a fallback. |
-| `@syncline/storage-sqlite` | iOS, Android | OS SQLite through a Turbo Module | WAL mode. Rows are stored as JSON text. Indexes only on `id`, `version` and outbox `seq`. |
-| BYO recipes | RN | op-sqlite, expo-sqlite, MMKV | Copy-paste adapters in docs, tested in CI as examples |
+| `@syncline/storage-indexeddb` | Web, Electron | IndexedDB | Any number of tabs, with no leader (ADR 0023). Uses Web Locks and `BroadcastChannel` where they exist, and is correct without them. A full disk is the error `STORAGE_FULL`. |
+| `@syncline/core/sql` | Any SQLite | A driver with `open`, `run` and `close` | The tables, queries and migrations. Rows are stored as JSON text. |
+| `@syncline/storage-sqlite` | iOS, Android | `@syncline/core/sql` on the system's SQLite, through a Turbo Module | WAL mode, every commit flushed to disk. Not in device backups. One engine per database. |
+| Recipes | RN | op-sqlite, expo-sqlite | Copy-paste drivers. op-sqlite is tested on a device, expo-sqlite only type-checked. No MMKV: it has no transactions (ADR 0024). |
 
 ### 9.3 SQLite compatibility rules (legacy Android)
 
@@ -353,7 +358,7 @@ Android ships the SQLite version of each OS release, and RN's minimum Android (A
 - `RETURNING` (3.35+), window functions (3.25+) and `ALTER TABLE RENAME COLUMN` (3.25+).
 - JSON1 SQL functions. Their availability varies, so JSON is parsed in JS.
 
-CI runs the native adapter's test suite on the oldest supported Android emulator.
+`npm run test:native` runs the adapter in a real app. It passes on Android 7 (API 24), which has SQLite 3.9.2, and on React Native 0.76.9, the oldest version we support.
 
 ---
 
@@ -399,7 +404,7 @@ CI runs the native adapter's test suite on the oldest supported Android emulator
 
 | Area | Seam | Notes |
 |---|---|---|
-| Storage on the device | `StorageAdapter` | Contract tests in `test/support/storage-contract.mjs` |
+| Storage on the device | `StorageAdapter`, or `SqlDriver` for a SQLite library | Check it with `@syncline/core/testing` |
 | Database on the server | `ServerStore` | `memoryStore`, `sqliteStore`, or your own. Contract tests in `test/support/store-contract.mjs` |
 | Backend | The protocol itself | Any language. Check it with `npm run conformance` |
 | Transport | `Transport` (`push`, `pull`) | `fetchTransport` is the default, with custom headers and `fetch` |
@@ -456,7 +461,7 @@ Rules that protect future work:
 | R6 | Outbox grows without limit (weeks offline) | Slow startup, slow push | Medium | Compaction: consecutive patches to the same record merge, and put plus delete before push cancel out. Batch push at 500 ops. Warn at 10k pending. |
 | R7 | Poison op (server always rejects it) | Queue blocked forever | Medium | `rejected` is permanent: roll back, keep a dead-letter record, emit an event, continue. Temporary errors retry. |
 | R8 | Op depends on a rejected op (child of a rejected parent) | Orphaned data | Low to medium | The server rejects with `DEPENDENCY`. The client rolls back. Docs recommend validating foreign keys on the server. |
-| R9 | Two tabs or two engine instances sync at once | Double pushes, cursor races | Medium (web) | Single leader per storage through Web Locks. In RN, one engine per database is enforced with a lock row. Idempotency covers the rest. |
+| R9 | Two tabs or two engine instances sync at once | Double pushes, cursor races | Medium (web) | Shared state is checked inside each transaction, so any tab may sync (ADR 0023). On React Native, a second engine on a database is refused. |
 | R10 | Huge first sync | Slow first launch, memory spikes | Medium | Pagination, progress events, collections with `mirror: false`, optional `scopes`. |
 | R11 | Redux store bloated by large collections | Memory and slow selectors | Medium | `mirror: false` plus `engine.query()` or hooks that read from storage on demand. |
 | R12 | Auth expires mid-sync | Repeated 401 loops | High | Pause on 401 or 403, emit an event, resume on `setAuth()`. No retry storm. |
@@ -488,9 +493,9 @@ All tests run with **`node:test`** and **`node:assert`**, so no test framework i
 |---|---|---|
 | Unit | HLC, UUIDv7, backoff, compaction, conflict policies, reducers | Pure function tests |
 | Protocol vectors | Request/response pairs in `spec/vectors/*.json` | Run against both the client and the reference server |
-| Storage conformance | Every adapter | Shared suite. Memory and IndexedDB in Node (IndexedDB through a minimal in-repo fake), SQLite on simulators and emulators. |
+| Storage conformance | Every adapter | `@syncline/core/testing`. Memory and SQL in Node, IndexedDB in real browsers (`npm run test:browsers`), native SQLite in a real app (`npm run test:native`). |
 | **Deterministic simulation** | N clients, 1 server, a simulated network with drops, duplicates, delays and reorders, simulated crashes and clock skew | Seeded PRNG drives the whole schedule. Checks that all clients converge to the server state, no acknowledged write is lost, and the outbox is empty at quiescence. 10,000 seeds in CI nightly, 500 per PR. A failing seed reproduces exactly. |
-| Crash injection | Storage adapter wrapper that throws at a random point inside a transaction | Checks that the database is either fully before or fully after |
+| Crash injection | Failures at any SQL statement, and killing the browser or app while it writes | Checks that a transaction is either whole or absent, and that every acknowledged one is there |
 | Redux integration | Real `configureStore` with RTK 1.9 and 2.x, Redux 4 and 5, types included | `npm run compat:redux`. Each version is installed in its own folder under `compat/redux/`, so the repo's only dev dependency stays TypeScript. |
 | Example app E2E | Expo and RN CLI example apps on iOS and Android | Manual checklist per release at first, automated with Maestro or Detox later (dev-only) |
 | Performance | Apply 1k / 10k changes, push 500 ops, startup with 10k pending | Benchmark script with tracked numbers. A regression over 20% fails the nightly job. |
@@ -546,7 +551,8 @@ syncline/
 | `verify` | Every PR | `tsc --noEmit` (strict), `node --test`, size budget, API report diff, **dependency guard** (fails if any package has a non-empty `dependencies`) |
 | `compat` | Every PR | Node 18 / 20 / 22 / 24 matrix, Redux and RTK version matrix |
 | `simulate` | Nightly | 10,000-seed simulation plus benchmarks |
-| `native` | PRs touching `storage-sqlite`, plus nightly | iOS simulator and Android emulator (oldest and newest supported API) |
+| `browsers` | Every PR | IndexedDB in Chrome and Firefox |
+| `native` | PRs touching storage, plus nightly | iOS simulator, and Android emulators with API 24 and 36 |
 | `release` | Tag `v*` | Build, test, publish with provenance |
 
 ### 15.5 Definition of done (per PR)
@@ -570,7 +576,7 @@ Each phase has an **exit test**: it is not done until that test passes.
 | **1** | Protocol and core engine | `spec/PROTOCOL.md` plus vectors. Core: HLC, UUIDv7, outbox, rebase, compaction, conflict policies, scheduler, memory storage, fetch transport, event API. Deterministic simulator. | 10,000 simulation seeds converge with no lost writes. Core under 12 KB gzip. |
 | **2** | Reference server and conformance | `@syncline/server` on `node:http` + `node:sqlite`. Push, pull, tombstones, idempotency, LWW-field, reset, upgrade. Conformance runner usable against any URL. | The simulator runs against the real HTTP server. The conformance suite passes. |
 | **3** | Redux Toolkit binding | Reducer, middleware, actions, selectors, `isSyncChange` and other matchers, status selector, `mirror` option | Example: an existing RTK todo app gains offline support in fewer than 30 changed lines. Redux and RTK version matrix green. |
-| **4** | Persistent storage | IndexedDB adapter with multi-tab leader election. SQLite Turbo Module (iOS and Android) with WAL and migrations. Storage conformance suite. BYO adapter recipes. | Conformance passes on web, iOS simulator and Android API 24 + latest. Crash-injection suite passes. |
+| **4** | Persistent storage | IndexedDB adapter that several tabs can share. SQLite Turbo Module (iOS and Android) with WAL and migrations. Storage conformance suite. BYO adapter recipes. | Conformance passes on web, iOS simulator and Android API 24 + latest. Crash-injection suite passes. |
 | **5** | Example apps, docs, v0.1.0 | Expo example (offline todo app with RTK), web example, README, guides (Getting started, Backend guide, Conflicts, Migrations), demo GIF | A fresh developer follows the docs to a working offline app in under 30 minutes. `v0.1.0` published with provenance. Announced. |
 | **6** | Adoption features | `@syncline/react` hooks, RTK Query bridge, poke channel (SSE/WebSocket), `scopes` (partial sync), DevTools event panel | Feedback from at least 3 outside users has been handled. |
 | **7** | 1.0 and beyond | Encryption wrapper, attachments queue, background sync runners, CRDT field plugin, server SDK guide for other languages | API frozen. LTS policy in effect. |
@@ -595,8 +601,8 @@ Each phase has an **exit test**: it is not done until that test passes.
 | Q1 | npm scope: is `@syncline` free to register as an org? If not, fall back to `syncline-*` unscoped names. | Phase 0, before the first publish |
 | Q2 | Is `node:sqlite` stable enough in the active Node LTS for the reference server? If not, the server ships with a pluggable store and uses the in-memory store for tests. | Phase 2 |
 | Q3 | Default `lww-field` vs `server-order`: run the Phase 1 simulator on both and confirm the field-level HLC metadata cost on the server is acceptable. | Phase 1 |
-| Q4 | Should `@syncline/storage-sqlite` also expose a raw SQL API for app queries, or stay sync-only? Lean: sync-only, to keep scope small. | Phase 4 |
-| Q5 | Expo config plugin needed for the native module, or does autolinking cover it? | Phase 4 |
+| Q4 | Should `@syncline/storage-sqlite` also expose a raw SQL API for app queries, or stay sync-only? **Answered: sync-only** (ADR 0024). | Phase 4 |
+| Q5 | Expo config plugin needed for the native module, or does autolinking cover it? The module needs no settings in the app, so autolinking should be enough. To confirm with the Expo example. | Phase 5 |
 
 ---
 

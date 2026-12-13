@@ -8,11 +8,12 @@ Offline-first data in your Redux store. Works with Redux Toolkit 1.9 and 2.x (Re
 
 ```ts
 import { configureStore } from '@reduxjs/toolkit';
-import { createSyncEngine, fetchTransport, memoryStorage } from '@syncline/core';
+import { createSyncEngine, fetchTransport } from '@syncline/core';
 import { createSyncRedux } from '@syncline/redux';
+import { sqliteStorage } from '@syncline/storage-sqlite'; // web: indexedDBStorage from @syncline/storage-indexeddb
 
 const engine = createSyncEngine({
-  storage: memoryStorage(), // lost on restart; persistent adapters are coming
+  storage: sqliteStorage(),
   transport: fetchTransport({ url: 'https://api.example.com/sync', getHeaders: () => ({ authorization: `Bearer ${token}` }) }),
   collections: { todos: {} },
   schemaVersion: 1,
