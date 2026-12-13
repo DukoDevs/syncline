@@ -23,7 +23,9 @@
     "simulate": "node scripts/simulate.mjs",
     "conformance": "node scripts/conformance.mjs",
     "bench": "node scripts/bench.mjs",
-    "compat:redux": "node scripts/compat-redux.mjs"
+    "compat:redux": "node scripts/compat-redux.mjs",
+    "test:browsers": "node scripts/test-browsers.mjs",
+    "test:native": "node scripts/test-native.mjs"
   },
   "devDependencies": {
     "typescript": "7.0.2"
