@@ -23,6 +23,38 @@ function harness(options = {}) {
 const put = (recordId, fields, extra) => ({ recordId, kind: 'put', fields, ...extra });
 const ids = (r) => r.body.changes.map((c) => c.id);
 
+test('access that came and went between two pulls leaves nothing behind', async () => {
+  let mine = ['p0'];
+  const { push, server } = harness({ partitions: { of: () => 'p1', readable: () => mine } });
+  const pull = async (cursor) => server.pull({ protocol: 1, schemaVersion: 1, clientId: 'A', cursor, limit: 1000 }, u('a'));
+  for (let round = 0; round < 40; round++) {
+    const { cursor } = (await pull(null)).body;
+    mine = ['p0', 'p1', `extra${round}`]; // another access every time
+    assert.equal((await push('a', 'A', put('r1', { n: 1 }))).length, 1); // the answer shows r1
+    mine = ['p0'];
+    const back = await pull(cursor);
+    assert.equal(back.body.code, 'RESET_REQUIRED', `round ${round}`);
+    const snapshot = await pull(null);
+    assert.deepEqual(ids(snapshot), []);
+    assert.equal((await pull(snapshot.body.cursor)).status, 200, 'and one resync is enough');
+  }
+});
+
+test('repeated access, with a push that changes nothing, is noticed too', async () => {
+  let mine = ['p0'];
+  const { server } = harness({ partitions: { of: () => 'p1', readable: () => mine } });
+  const pull = async (cursor) => server.pull({ protocol: 1, schemaVersion: 1, clientId: 'A', cursor, limit: 1000 }, u('a'));
+  const op = { opId: 'o1', clientId: 'A', seq: 1, collection: 'items', baseVersion: null, hlc: '001733900000001:00000:A', ...put('r1', { n: 1 }) };
+  for (let round = 0; round < 3; round++) {
+    const { cursor } = (await pull(null)).body;
+    mine = ['p0', 'p1'];
+    const { results } = (await server.push({ protocol: 1, schemaVersion: 1, clientId: 'A', ops: [op] }, u('a'))).body;
+    assert.deepEqual(results[0].fields, { n: 1 }, 'the first time applied, then a duplicate: both show the record');
+    mine = ['p0'];
+    assert.equal((await pull(cursor)).body.code, 'RESET_REQUIRED', `round ${round}`);
+  }
+});
+
 test('gaining or losing a partition restarts the sync, which adds and removes records', async () => {
   const access = { a: ['team1', 'team2'], b: ['team1'] };
   const { push, pull } = harness({ partitions: { of: (_ctx, op) => op.fields?.team ?? null, readable: async (ctx) => access[ctx.userId] } });

@@ -17,7 +17,7 @@ import {
   jsonEqual,
 } from '@syncline/core';
 import type { Change, ConflictPolicy, Fields, Op, PushResult, PushStatus, RecordState } from '@syncline/core';
-import { memoryStore, type ServerMeta, type ServerStore, type ServerStoreTx, type StoredRecord } from './store.js';
+import { memoryStore, type ClientRow, type ServerMeta, type ServerStore, type ServerStoreTx, type StoredRecord } from './store.js';
 
 type Awaitable<T> = T | Promise<T>;
 
@@ -145,6 +145,10 @@ function checkEnvelope(body: unknown, minSchemaVersion: number): HttpResult | nu
   if (!isId(body.clientId) || body.clientId === SERVER_CLIENT) return error(400, 'BAD_REQUEST', 'clientId must be a string of 1-128 characters, not "server"');
   return null;
 }
+
+const MAX_SCOPES = 16;
+/** Never equal to a fingerprint, which has only letters and digits. */
+const UNKNOWN_SCOPE = '-';
 
 /** A short fingerprint of the partitions a cursor was made for. It detects changes; it is not a security check. */
 function fingerprint(partitions: string[]): string {
@@ -295,6 +299,26 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
     return { status: lost ? 'merged' : 'applied', rec: changed ? rec : stored, changed };
   }
 
+  /**
+   * A push answer shows the client records. If the user had access only between two pulls, the
+   * cursor never shows it, so remember up to where each kind of access reached (see handlePull).
+   */
+  function rememberScope(client: ClientRow, meta: ServerMeta, tag: string, saved: boolean) {
+    if (!tag) return;
+    // Past every cursor given out so far, also when the push stored nothing new.
+    if (!saved) meta.head++;
+    client.scopes[tag] = meta.head;
+    const tags = Object.keys(client.scopes);
+    if (tags.length <= MAX_SCOPES) return;
+    // Merge the two oldest into one that matches no access: at worst one resync too many.
+    tags.sort((a, b) => (client.scopes[a] as number) - (client.scopes[b] as number));
+    const [first, second] = tags as [string, string];
+    const head = client.scopes[second] as number;
+    delete client.scopes[first];
+    delete client.scopes[second];
+    client.scopes[UNKNOWN_SCOPE] = head;
+  }
+
   /** What a user may see. `scope` is null when the server has no partitions. */
   async function readScope(ctx: Ctx): Promise<{ partitions: string[] | null; tag: string }> {
     if (!options.partitions) return { partitions: null, tag: '' };
@@ -340,7 +364,7 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
       lastSeqInRequest = raw.seq as number;
     }
     const ops = req.ops as Op[];
-    const { partitions } = await readScope(ctx);
+    const { partitions, tag } = await readScope(ctx);
     const inScope = (partition: string) => partitions === null || partitions.includes(partition);
 
     /** The state to answer with: never more than the user may read (spec §11). */
@@ -355,7 +379,7 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
     const changed: StoredRecord[] = [];
     const result = await store.transaction('write', async (tx): Promise<HttpResult> => {
       const meta = await beginWrite(tx);
-      const client = (await tx.getClient(req.clientId)) ?? { clientId: req.clientId, userId: ctx.userId, lastSeq: 0, lastPushAt: 0 };
+      const client = (await tx.getClient(req.clientId)) ?? { clientId: req.clientId, userId: ctx.userId, lastSeq: 0, lastPushAt: 0, scopes: {} };
       if (client.userId !== ctx.userId) return error(403, 'FORBIDDEN', 'clientId belongs to another user');
 
       async function process(op: Op): Promise<PushResult> {
@@ -392,6 +416,7 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
       for (const op of ops) results.push(await process(op));
       const serverHlc = clock.now();
       client.lastPushAt = now();
+      rememberScope(client, meta, tag, changed.length === ops.length);
       await tx.putClient(client);
       await tx.setMeta({ ...meta, hlc: serverHlc });
       return { status: 200, body: { results, serverHlc } };
@@ -420,6 +445,10 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
       // The user can read other partitions than before: start over, which adds what is new and
       // removes what is no longer theirs.
       if (sent && sent.tag !== tag) return error(409, 'RESET_REQUIRED', 'access changed; pull from null');
+      // Same access as at the last pull, but a push in between was answered under other access.
+      if (client && sent && Object.keys(client.scopes).some((t) => t !== tag && (client.scopes[t] as number) > (snapshotStart ?? since))) {
+        return error(409, 'RESET_REQUIRED', 'access changed since the last pull; pull from null');
+      }
       // The database is behind the client, for example restored from a backup.
       if (since > meta.head) return error(409, 'RESET_REQUIRED', 'cursor is ahead of the server; pull from null');
       // A normal cursor older than a removed tombstone may have missed that delete. A snapshot only

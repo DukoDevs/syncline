@@ -20,15 +20,15 @@ for (const [name, range] of Object.entries(root.devDependencies || {})) {
   if (!EXACT_VERSION.test(range)) fail(`root: dev dependency "${name}" must be pinned to an exact version, got "${range}"`);
 }
 
-const expectedExports = {
-  '.': {
-    import: { types: './dist/esm/index.d.ts', default: './dist/esm/index.js' },
-    require: { types: './dist/cjs/index.d.ts', default: './dist/cjs/index.js' },
-  },
-  './package.json': './package.json',
-};
+/** Extra entry points. Each also has a folder with a package.json, for tools that ignore "exports" (React Native before 0.79). */
+const SUBPATHS = { core: ['sql', 'testing'] };
 
-for (const { dir, json: p } of listPackages()) {
+const entry = (file) => ({
+  import: { types: `./dist/esm/${file}.d.ts`, default: `./dist/esm/${file}.js` },
+  require: { types: `./dist/cjs/${file}.d.ts`, default: `./dist/cjs/${file}.js` },
+});
+
+for (const { dir, path, json: p } of listPackages()) {
   const at = `packages/${dir}`;
   const name = `@syncline/${dir}`;
 
@@ -53,6 +53,13 @@ for (const { dir, json: p } of listPackages()) {
   if (p.sideEffects !== false) fail(`${at}: "sideEffects" must be false`);
   if (p.main !== './dist/cjs/index.js') fail(`${at}: "main" must be "./dist/cjs/index.js"`);
   if (p.types !== './dist/esm/index.d.ts') fail(`${at}: "types" must be "./dist/esm/index.d.ts"`);
+  const subpaths = SUBPATHS[dir] || [];
+  const expectedExports = { '.': entry('index'), ...Object.fromEntries(subpaths.map((s) => [`./${s}`, entry(s)])), './package.json': './package.json' };
+  for (const s of subpaths) {
+    const stub = JSON.parse(readFileSync(join(path, s, 'package.json'), 'utf8'));
+    if (stub.main !== `../dist/cjs/${s}.js` || stub.module !== `../dist/esm/${s}.js` || stub.types !== `../dist/esm/${s}.d.ts`) fail(`${at}/${s}/package.json: must point at dist`);
+    if (!p.files.includes(s)) fail(`${at}: "files" must include "${s}"`);
+  }
   if (JSON.stringify(p.exports) !== JSON.stringify(expectedExports)) fail(`${at}: "exports" must match the shared layout in scripts/check-packages.mjs`);
   if (!Array.isArray(p.files) || !p.files.includes('dist')) fail(`${at}: "files" must include "dist"`);
   if (!p.repository || p.repository.directory !== at) fail(`${at}: repository.directory must be "${at}"`);

@@ -30,6 +30,8 @@ export interface ClientRow {
   lastSeq: number;
   /** Wall-clock milliseconds of its last push. */
   lastPushAt: number;
+  /** With partitions: the store's head after the last push answered under each access fingerprint. */
+  scopes: { [tag: string]: number };
 }
 
 export interface ServerMeta {
@@ -95,6 +97,8 @@ interface LogEntry {
   key: string;
 }
 
+const cloneClient = (row: ClientRow | undefined): ClientRow | null => (row ? { ...row, scopes: { ...row.scopes } } : null);
+
 /** Keeps everything in memory. For tests and development: data is gone when the process ends. */
 export function memoryStore(): ServerStore {
   const enqueue = createQueue();
@@ -150,9 +154,9 @@ export function memoryStore(): ServerStore {
           setMeta: async (m) => {
             newMeta = { ...m };
           },
-          getClient: async (id) => newClients.get(id) ?? clients.get(id) ?? null,
+          getClient: async (id) => cloneClient(newClients.get(id) ?? clients.get(id)),
           putClient: async (row) => {
-            newClients.set(row.clientId, { ...row });
+            newClients.set(row.clientId, cloneClient(row) as ClientRow);
           },
           getRecord: async (c, id) => newRecords.get(keyOf(c, id)) ?? records.get(keyOf(c, id)) ?? null,
           putRecord: async (rec) => {

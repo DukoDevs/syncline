@@ -131,6 +131,8 @@ export interface SyncEvents {
     rejected: RejectedEvent;
     /** `manual` policy: the server did not apply an op because the record changed meanwhile. */
     conflict: ConflictRow;
+    /** Ids of conflicts that are gone: dismissed, or wiped. */
+    resolved: string[];
     /** Something failed that the app may want to log. Syncing continues or retries. */
     error: Error;
 }
@@ -207,6 +209,8 @@ export type SyncErrorCode =
  | 'BAD_RESPONSE'
 /** A local write was invalid: bad fields, unknown collection, missing record. */
  | 'INVALID' | 'NOT_FOUND'
+/** The device has no room left. The change was not stored. */
+ | 'STORAGE_FULL'
 /** The engine is closed or not opened. */
  | 'CLOSED';
 export interface SyncError extends Error {
@@ -257,7 +261,7 @@ export declare const VERSION = "0.0.0";
 export { createSyncEngine } from './engine.js';
 export type { ChangeEvent, CollectionConfig, PauseReason, RejectedEvent, SyncEngine, SyncEngineOptions, SyncEvents, SyncResult, SyncStatus, Write, } from './engine.js';
 export { memoryStorage } from './storage.js';
-export type { ConflictRow, OpRow, PageOptions, RecordRow, ShadowRow, StorageAdapter, StorageTx } from './storage.js';
+export type { ConflictRow, OpRow, PageOptions, RecordRow, ShadowRow, StorageAdapter, StoragePeers, StorageTx } from './storage.js';
 export { fetchTransport } from './transport.js';
 export type { FetchLike, FetchResponseLike, FetchTransportOptions, Transport } from './transport.js';
 export { isSyncError, syncError } from './errors.js';
@@ -341,12 +345,48 @@ export {};
 ```ts
 import { type Logger } from './platform.js';
 export type RandomBytes = (length: number) => Uint8Array;
-export declare function resolveRandom(custom: RandomBytes | undefined, logger: Logger): RandomBytes;
+export declare function resolveRandom(custom: RandomBytes | undefined, logger: Logger, storage?: RandomBytes): RandomBytes;
+```
+
+### sql.d.ts
+
+```ts
+import type { StorageAdapter } from './storage.js';
+import type { RandomBytes } from './random.js';
+export interface SqlStatement {
+    sql: string;
+    /** Values for the `?` marks. Always strings, so nothing depends on how a library converts types. */
+    params: string[];
+}
+export interface SqlDriver {
+    /**
+     * Open the database, with one connection. Turn on `PRAGMA journal_mode = WAL` and
+     * `PRAGMA synchronous = FULL`: a commit must survive a power cut (see StorageAdapter).
+     */
+    open(): Promise<void>;
+    /**
+     * Run the statements in order and resolve with the rows of the last one, each a list of its
+     * columns. Stop and reject at the first that fails. Transactions come as the plain statements
+     * `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK`.
+     */
+    run(statements: SqlStatement[]): Promise<unknown[][]>;
+    close(): Promise<void>;
+    readonly random?: RandomBytes;
+}
+/**
+ * Ids are any strings, but SQLite compares text as UTF-8, which is not the order of JavaScript
+ * strings, and may cut it at a NUL. So write everything outside printable ASCII as hex, in a way
+ * that keeps the order. Ordinary ids stay as they are.
+ */
+export declare function encodeId(id: string): string;
+export declare function decodeId(text: string): string;
+export declare function sqlStorage(driver: SqlDriver): StorageAdapter;
 ```
 
 ### storage.d.ts
 
 ```ts
+import type { RandomBytes } from './random.js';
 import type { Fields, Op } from './types.js';
 export interface RecordRow {
     id: string;
@@ -420,11 +460,46 @@ export interface StorageAdapter {
     /**
      * Run `fn` in one all-or-nothing transaction. If `fn` throws or the process dies before the
      * returned promise settles, nothing it wrote is kept. Transactions do not overlap.
+     *
+     * Once the promise resolves, the writes must survive a power cut. The server drops an op whose
+     * seq it has seen before, so a device that forgot its last writes would lose new ones.
+     *
+     * `fn` awaits nothing but the methods of `tx`: IndexedDB commits a transaction that sits idle.
      */
     transaction<T>(fn: (tx: StorageTx) => Promise<T>): Promise<T>;
     close(): Promise<void>;
+    /** Set when other engines, such as other browser tabs, may use the same data at the same time. */
+    readonly peers?: StoragePeers;
+    /** A source of random bytes, used where the platform has no crypto.getRandomValues (Hermes). */
+    readonly random?: RandomBytes;
+}
+/** How engines that share the same data reach each other. */
+export interface StoragePeers {
+    /** Send a JSON value to the other engines. It may arrive late, or not at all if they are gone. */
+    post(message: unknown): void;
+    /** Receive what the others post, between open() and close(). Returns a function that stops it. */
+    listen(listener: (message: unknown) => void): () => void;
+    /**
+     * Run `fn` while no other engine runs one. This saves duplicate requests and nothing depends on
+     * it, so a platform without locks may call `fn` at once.
+     */
+    exclusive<T>(fn: () => Promise<T>): Promise<T>;
 }
 export declare function memoryStorage(): StorageAdapter;
+```
+
+### testing.d.ts
+
+```ts
+import type { StorageAdapter } from './storage.js';
+/** Make an adapter. Two with the same name use the same data; a name not seen before has none. */
+export type MakeStorage = (name: string) => StorageAdapter;
+export interface StorageCheck {
+    name: string;
+    /** Rejects if the adapter breaks the rule. */
+    run(make: MakeStorage): Promise<void>;
+}
+export declare const storageChecks: readonly StorageCheck[];
 ```
 
 ### transport.d.ts

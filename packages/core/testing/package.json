@@ -1,0 +1,6 @@
+{
+  "main": "../dist/cjs/testing.js",
+  "module": "../dist/esm/testing.js",
+  "types": "../dist/esm/testing.d.ts",
+  "sideEffects": false
+}

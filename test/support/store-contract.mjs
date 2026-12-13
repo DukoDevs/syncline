@@ -13,7 +13,7 @@ export function storeContract(name, makeStore) {
   test(`${name}: keeps records, clients and counters exactly`, async () => {
     const store = makeStore();
     const full = rec('a', 1, { fields: { s: 'é"\u0000', n: 1.5, deep: { list: [null, true] }, constructor: 1 }, fieldHlc: { s: 'x', gone: 'y' } });
-    const client = { clientId: 'c', userId: 'u', lastSeq: 7, lastPushAt: 1_733_900_000_000 };
+    const client = { clientId: 'c', userId: 'u', lastSeq: 7, lastPushAt: 1_733_900_000_000, scopes: { abc: 3 } };
     const meta = { head: 1, prunedVersion: 0, hlc: 'h1' };
     await store.transaction('write', async (tx) => {
       assert.deepEqual(await tx.getMeta(), { head: 0, prunedVersion: 0, hlc: null });
@@ -69,8 +69,8 @@ export function storeContract(name, makeStore) {
     const store = makeStore();
     await put(store, rec('live', 1), tomb('old', 2, 10), tomb('new', 3, 30));
     await store.transaction('write', async (tx) => {
-      await tx.putClient({ clientId: 'idle', userId: 'u', lastSeq: 1, lastPushAt: 10 });
-      await tx.putClient({ clientId: 'busy', userId: 'u', lastSeq: 1, lastPushAt: 30 });
+      await tx.putClient({ clientId: 'idle', userId: 'u', lastSeq: 1, lastPushAt: 10, scopes: {} });
+      await tx.putClient({ clientId: 'busy', userId: 'u', lastSeq: 1, lastPushAt: 30, scopes: {} });
     });
     await store.transaction('write', async (tx) => {
       assert.deepEqual(await tx.deleteTombstones(20), { count: 1, maxVersion: 2 });

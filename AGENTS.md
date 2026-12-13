@@ -19,5 +19,7 @@ Set `REPORTS_ROOT = ~/reports` (keep records out of this public repository; see 
   - `npm run conformance`: run the protocol scenarios over HTTP, against the reference server or `-- --url <server>`.
   - `npm run bench`: how costs grow with data size. Run it after changing the engine or a store.
   - `npm run compat:redux`: check the Redux binding against real RTK 1.9 and 2.x, installed in isolated folders. Run it after changing `@syncline/redux`.
+  - `npm run test:browsers -- chrome firefox ios`: IndexedDB in real browsers, with several tabs and killed processes. Run it after changing `@syncline/storage-indexeddb` or how engines share data.
+  - `npm run test:native -- ios` (or `android`): the native SQLite module in a generated React Native app. Needs Xcode or a running emulator. Run it after changing `@syncline/storage-sqlite` or `@syncline/core/sql`.
   - `npm run api:update`: rewrite `api/*.api.md` after an intended public API change
 - New decisions go in `docs/adr/` (copy `0000-template.md`).

@@ -10,6 +10,7 @@
 // Every method of StorageTx runs inside one transaction. A transaction either commits all its
 // writes or none of them: this is what makes the engine crash-safe.
 
+import type { RandomBytes } from './random.js';
 import type { Fields, Op } from './types.js';
 import { cloneJson } from './validate.js';
 
@@ -92,9 +93,31 @@ export interface StorageAdapter {
   /**
    * Run `fn` in one all-or-nothing transaction. If `fn` throws or the process dies before the
    * returned promise settles, nothing it wrote is kept. Transactions do not overlap.
+   *
+   * Once the promise resolves, the writes must survive a power cut. The server drops an op whose
+   * seq it has seen before, so a device that forgot its last writes would lose new ones.
+   *
+   * `fn` awaits nothing but the methods of `tx`: IndexedDB commits a transaction that sits idle.
    */
   transaction<T>(fn: (tx: StorageTx) => Promise<T>): Promise<T>;
   close(): Promise<void>;
+  /** Set when other engines, such as other browser tabs, may use the same data at the same time. */
+  readonly peers?: StoragePeers;
+  /** A source of random bytes, used where the platform has no crypto.getRandomValues (Hermes). */
+  readonly random?: RandomBytes;
+}
+
+/** How engines that share the same data reach each other. */
+export interface StoragePeers {
+  /** Send a JSON value to the other engines. It may arrive late, or not at all if they are gone. */
+  post(message: unknown): void;
+  /** Receive what the others post, between open() and close(). Returns a function that stops it. */
+  listen(listener: (message: unknown) => void): () => void;
+  /**
+   * Run `fn` while no other engine runs one. This saves duplicate requests and nothing depends on
+   * it, so a platform without locks may call `fn` at once.
+   */
+  exclusive<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 // ---------------------------------------------------------------------------------------------

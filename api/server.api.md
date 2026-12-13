@@ -296,6 +296,10 @@ export interface ClientRow {
     lastSeq: number;
     /** Wall-clock milliseconds of its last push. */
     lastPushAt: number;
+    /** With partitions: the store's head after the last push answered under each access fingerprint. */
+    scopes: {
+        [tag: string]: number;
+    };
 }
 export interface ServerMeta {
     /** Highest version given out. */

@@ -20,11 +20,33 @@
         "default": "./dist/cjs/index.js"
       }
     },
+    "./sql": {
+      "import": {
+        "types": "./dist/esm/sql.d.ts",
+        "default": "./dist/esm/sql.js"
+      },
+      "require": {
+        "types": "./dist/cjs/sql.d.ts",
+        "default": "./dist/cjs/sql.js"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/esm/testing.d.ts",
+        "default": "./dist/esm/testing.js"
+      },
+      "require": {
+        "types": "./dist/cjs/testing.d.ts",
+        "default": "./dist/cjs/testing.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "src"
+    "sql",
+    "src",
+    "testing"
   ],
   "repository": {
     "type": "git",

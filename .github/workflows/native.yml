@@ -1,0 +1,81 @@
+name: Native
+
+# The native SQLite module in a real React Native app (compat/native/README.md).
+on:
+  pull_request:
+    paths:
+      - 'packages/storage-sqlite/**'
+      - 'packages/core/src/sql.ts'
+      - 'packages/core/src/testing.ts'
+      - 'compat/native/**'
+      - 'scripts/test-native.mjs'
+      - '.github/workflows/native.yml'
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS simulator
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:native -- ios
+
+  android:
+    name: Android API ${{ matrix.api }}, React Native ${{ matrix.rn }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 24, image: default, rn: 0.89.0 }
+          - { api: 36, image: google_apis, rn: 0.89.0 }
+          - { api: 36, image: google_apis, rn: 0.76.9 }
+    env:
+      IMAGE: system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64
+      # avdmanager and the emulator look in different places by default.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the emulator
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager "$IMAGE" emulator platform-tools > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name test --package "$IMAGE" --device pixel
+          nohup emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          pid=$!
+          # Stop at once if the emulator exits, instead of waiting out the time limit.
+          timeout 600 sh -c "until [ \"\$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do kill -0 $pid || exit 1; sleep 3; done" || (cat emulator.log; exit 1)
+      - run: JAVA_HOME="$JAVA_HOME_17_X64" npm run test:native -- android --rn ${{ matrix.rn }}

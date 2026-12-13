@@ -32,11 +32,13 @@ if (args.includes('--sqlite')) {
 const began = Date.now();
 const failed = [];
 const policies = {};
+const tabs = {};
 let writes = 0;
 for (let seed = first; seed < first + count; seed++) {
   const r = await runSeed(seed, { verbose, ...setup });
   writes += r.stats.writes;
   policies[r.stats.policy] = (policies[r.stats.policy] || 0) + 1;
+  tabs[r.stats.tabs] = (tabs[r.stats.tabs] || 0) + 1;
   if (!r.ok) {
     failed.push(seed);
     console.error(`✗ seed ${seed} (${JSON.stringify(r.stats)})`);
@@ -45,7 +47,7 @@ for (let seed = first; seed < first + count; seed++) {
   if (!verbose && (seed - first + 1) % 500 === 0) console.log(`  ${seed - first + 1}/${count} seeds…`);
 }
 const secs = ((Date.now() - began) / 1000).toFixed(1);
-console.log(`${count - failed.length}/${count} seeds converged, ${writes} writes, ${secs}s. Policies: ${JSON.stringify(policies)}`);
+console.log(`${count - failed.length}/${count} seeds converged, ${writes} writes, ${secs}s. Policies: ${JSON.stringify(policies)}. Two tabs: ${JSON.stringify(tabs)}`);
 if (failed.length) {
   console.error(`✗ failing seeds: ${failed.slice(0, 20).join(', ')}${failed.length > 20 ? ', …' : ''}`);
   process.exit(1);

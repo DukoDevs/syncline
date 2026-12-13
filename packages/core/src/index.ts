@@ -18,7 +18,7 @@ export type {
 } from './engine.js';
 
 export { memoryStorage } from './storage.js';
-export type { ConflictRow, OpRow, PageOptions, RecordRow, ShadowRow, StorageAdapter, StorageTx } from './storage.js';
+export type { ConflictRow, OpRow, PageOptions, RecordRow, ShadowRow, StorageAdapter, StoragePeers, StorageTx } from './storage.js';
 
 export { fetchTransport } from './transport.js';
 export type { FetchLike, FetchResponseLike, FetchTransportOptions, Transport } from './transport.js';

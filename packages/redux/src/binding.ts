@@ -155,10 +155,10 @@ export function createSyncRedux<C extends { [K in keyof C]: { id: string } } = U
           return write(next, a as WriteAction);
         case `${name}/dismissConflict`:
           next(a);
-          return afterOpen(() => engine.dismissConflict(a.payload.id)).then(() => void send(action('conflictDismissed', a.payload)));
+          return afterOpen(() => engine.dismissConflict(a.payload.id));
         case `${name}/wipe`:
           next(a);
-          return afterOpen(() => engine.wipe()).then(() => void send(action('wiped', undefined)));
+          return afterOpen(() => engine.wipe());
         default:
           return next(a);
       }
@@ -186,6 +186,7 @@ export function createSyncRedux<C extends { [K in keyof C]: { id: string } } = U
       engine.on('changed', follow),
       engine.on('status', (status) => send(action('status', status))),
       engine.on('conflict', (row) => send(action('conflict', row))),
+      engine.on('resolved', (ids) => send(action('resolved', { ids }))),
       engine.on('rejected', ({ op, code, message }) =>
         send(action('rejected', { collection: op.collection, recordId: op.recordId, kind: op.kind, ...(op.fields ? { fields: op.fields } : {}), code, message })),
       ),

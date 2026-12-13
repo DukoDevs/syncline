@@ -9,11 +9,15 @@
 //   SIM_TRACE_REC=rec-2  log every write to, and every op the server receives for, one record
 //   SIM_DEBUG=1          log each sync result in the heal phase
 //
+// Some clients have two tabs: two engines that share one storage, with late messages between them
+// and, in half of those seeds, no lock around sync cycles.
+//
 // After a chaotic phase the network heals and every client syncs until quiet. Then we check:
 // 1. Convergence: every client's records equal the server's live records that its user may read.
 // 2. Empty outboxes and no paused engines.
 // 3. No lost writes: for every client and record, the latest acknowledged write reached the
 //    server (or was legitimately cancelled before it was ever sent; see checkDurability).
+// 4. Every tab's `changed` events add up to what storage holds.
 
 import { createSyncEngine, jsonEqual, memoryStorage, syncError } from '@syncline/core';
 import { createSyncServer } from '@syncline/server';
@@ -151,6 +155,11 @@ export async function runSeed(seed, options = {}) {
     log(`${user} can now read ${Array.from(set).sort().join(', ') || 'nothing'}`);
   }
 
+  // In a third of the seeds, some clients have two tabs. Also its own random source.
+  const tabRng = prng(seed ^ 0x2c1b3c6d);
+  const tabbed = tabRng.chance(1 / 3);
+  const locks = tabRng.chance(0.5);
+
   // Some seeds use a custom resolver that gives every kind of answer.
   const custom = accessRng.chance(0.2);
   const resolver = async ({ op, current }) => ['apply', 'ignore', 'conflict', { fields: { ...current.fields, ...op.fields } }][op.seq % 4];
@@ -212,9 +221,11 @@ export async function runSeed(seed, options = {}) {
    * record locally and whether the server had confirmed it, which decides whether compaction may
    * cancel a later delete.
    */
-  function guardedStorage(base, instance) {
+  function guardedStorage(client, instance) {
+    const base = client.storage;
     const dead = () => new Error('simulated crash');
     return {
+      ...(client.tabs ? { peers: tabPeers(client, instance) } : {}),
       open: () => base.open(),
       close: async () => {},
       transaction(fn) {
@@ -227,7 +238,7 @@ export async function runSeed(seed, options = {}) {
             guarded[k] = async (...args) => {
               if (instance.dead) throw dead();
               const result = await tx[k](...args);
-              calls++;
+              if (!k.endsWith('Meta')) calls++; // engines with peers load shared state first
               const head = instance.probes[0];
               if (calls === 1 && k === 'getRecord' && head && head.collection === args[0] && head.id === args[1]) {
                 probe = instance.probes.shift();
@@ -244,8 +255,40 @@ export async function runSeed(seed, options = {}) {
     };
   }
 
+  /** What tells two tabs of a client about each other. */
+  function tabPeers(client, instance) {
+    let last = world.time;
+    return {
+      post(message) {
+        const text = JSON.stringify(message);
+        // Late, but in the order they were sent, like BroadcastChannel.
+        last = Math.max(last, world.time + tabRng.int(0, 300));
+        for (const other of client.tabs) if (other !== instance) world.at(last - world.time, () => !other.dead && other.receive?.(JSON.parse(text)));
+      },
+      listen(fn) {
+        instance.receive = fn;
+        return () => (instance.receive = null);
+      },
+      async exclusive(fn) {
+        if (!locks) return fn();
+        const before = client.lock;
+        const run = before.then(() => (instance.dead ? new Promise(() => {}) : fn()));
+        client.lock = Promise.race([run.catch(() => {}), instance.died]); // a crash releases the lock
+        return run;
+      },
+    };
+  }
+
+  const tabsOf = (client) => client.tabs ?? [client.instance];
+  /** Sometimes go on in the other tab. */
+  function switchTab(client) {
+    if (client.tabs && tabRng.chance(0.5)) client.instance = client.tabs.find((t) => t !== client.instance);
+  }
+
   async function boot(client) {
-    const instance = { dead: false, probes: [] };
+    const instance = { dead: false, probes: [], mirror: {} };
+    instance.died = new Promise((resolve) => (instance.die = () => ((instance.dead = true), resolve())));
+    if (client.tabs) client.tabs = client.tabs.filter((t) => t !== client.instance || !t.dead).concat(instance); // replaces a dead tab
     const timers = {
       setTimeout(fn, ms) {
         const h = { cancelled: false };
@@ -257,7 +300,7 @@ export async function runSeed(seed, options = {}) {
       },
     };
     const engine = createSyncEngine({
-      storage: guardedStorage(client.storage, instance),
+      storage: guardedStorage(client, instance),
       transport: makeTransport(client, instance),
       collections: { items: {}, notes: {} },
       schemaVersion: 1,
@@ -274,6 +317,20 @@ export async function runSeed(seed, options = {}) {
     client.instance = instance;
     await world.drive(engine.open());
     client.clientId = engine.clientId;
+    engine.on('changed', (e) => {
+      const mirror = (instance.mirror[e.collection] ??= new Map());
+      for (const r of e.upserted) mirror.set(r.id, r);
+      for (const id of e.removed) mirror.delete(id);
+    });
+    // Load after subscribing, like @syncline/redux: what changed meanwhile is newer than the page.
+    for (const collection of ['items', 'notes']) {
+      const newer = new Set();
+      const off = engine.on('changed', (e) => e.collection === collection && [...e.upserted.map((r) => r.id), ...e.removed].forEach((id) => newer.add(id)));
+      const rows = await world.drive(engine.getAll(collection));
+      const mirror = (instance.mirror[collection] ??= new Map());
+      for (const r of rows) if (!newer.has(r.id)) mirror.set(r.id, r);
+      off();
+    }
     engine.start();
   }
 
@@ -281,6 +338,11 @@ export async function runSeed(seed, options = {}) {
     const skew = rng.chance(0.5) ? rng.int(-2 * 24 * 60, 2 * 24 * 60) * MINUTE : 0;
     const client = { index: i, storage: memoryStorage(), skew, online: true, writes: [], counter: 0, instance: null };
     clients.push(client);
+    if (tabbed && (i === 0 || tabRng.chance(0.5))) {
+      client.lock = Promise.resolve();
+      client.tabs = [];
+      await boot(client);
+    }
     await boot(client);
   }
 
@@ -339,6 +401,7 @@ export async function runSeed(seed, options = {}) {
     await world.runUntil(world.time + rng.int(0, 8 * SECOND));
     if (partitioned && accessRng.chance(0.06)) changeAccess();
     const client = rng.pick(clients);
+    switchTab(client);
     const roll = rng.next();
     if (client.instance.dead) {
       if (roll < 0.5) {
@@ -360,10 +423,10 @@ export async function runSeed(seed, options = {}) {
     } else if (roll < 0.7) {
       client.online = !client.online;
       log(`c${client.index} ${client.online ? 'online' : 'offline'}`);
-      client.instance.engine.setOnline(client.online);
+      for (const t of tabsOf(client)) if (!t.dead) t.engine.setOnline(client.online);
     } else if (roll < 0.76) {
       log(`c${client.index} crashes`);
-      client.instance.dead = true;
+      client.instance.die();
       for (const w of client.writes) if (w.instance === client.instance && !w.acked && !w.ignore) w.uncertain = true;
     } else if (roll < 0.8) {
       client.skew += rng.int(-60, 60) * MINUTE;
@@ -376,12 +439,12 @@ export async function runSeed(seed, options = {}) {
     } else if (roll < 0.94) {
       // long offline period, long enough for tombstones to expire
       client.online = false;
-      client.instance.engine.setOnline(false);
+      for (const t of tabsOf(client)) if (!t.dead) t.engine.setOnline(false);
       log(`c${client.index} goes offline for a while`);
       await world.runUntil(world.time + rng.int(1, 4) * MINUTE);
       await world.call(server.pruneTombstones());
       client.online = true;
-      client.instance.engine.setOnline(true);
+      for (const t of tabsOf(client)) if (!t.dead) t.engine.setOnline(true);
     }
   }
 
@@ -389,16 +452,23 @@ export async function runSeed(seed, options = {}) {
   faults.on = false;
   await world.runUntil(world.time + 30 * SECOND);
   for (const client of clients) {
-    if (client.instance.dead) await boot(client);
+    for (const t of tabsOf(client)) {
+      if (!t.dead) continue;
+      client.instance = t;
+      await boot(client);
+    }
     client.online = true;
-    client.instance.engine.setOnline(true);
-    client.instance.engine.resume();
+    for (const t of tabsOf(client)) {
+      t.engine.setOnline(true);
+      t.engine.resume();
+    }
   }
   const failures = [];
   let quietRounds = 0;
   for (let round = 0; round < 30 && quietRounds < 2; round++) {
     let activity = 0;
     for (const client of clients) {
+      switchTab(client);
       const r = await world.drive(client.instance.engine.sync());
       if (process.env.SIM_DEBUG) console.log(`heal r${round} c${client.index}`, r.ok, r.pushed, r.pulled, r.error && r.error.message, JSON.stringify(client.instance.engine.status()));
       if (!r.ok) {
@@ -410,6 +480,7 @@ export async function runSeed(seed, options = {}) {
     quietRounds = activity === 0 ? quietRounds + 1 : 0;
   }
   if (quietRounds < 2) failures.push('clients never went quiet');
+  await world.runUntil(world.time + SECOND); // let the last messages between tabs arrive
 
   // --- Checks ---------------------------------------------------------------------------------
   const stored = await server.records();
@@ -424,6 +495,15 @@ export async function runSeed(seed, options = {}) {
       const mine = (await world.drive(engine.getAll(collection))).sort((a, b) => (a.id < b.id ? -1 : 1));
       if (!jsonEqual(mine, live(collection, userOf(client)))) failures.push(`c${client.index}: ${collection} differs from server\n  client: ${JSON.stringify(mine)}\n  server: ${JSON.stringify(live(collection, userOf(client)))}`);
     }
+    for (const [i, tab] of tabsOf(client).entries()) {
+      for (const collection of ['items', 'notes']) {
+        const stored = await world.drive(tab.engine.getAll(collection));
+        const shown = Array.from(tab.mirror[collection].values()).sort((a, b) => (a.id < b.id ? -1 : 1));
+        if (!jsonEqual(shown, stored)) failures.push(`c${client.index} tab ${i}: events for ${collection} do not add up\n  shown:  ${JSON.stringify(shown)}\n  stored: ${JSON.stringify(stored)}`);
+      }
+      const { pending, paused } = tab.engine.status();
+      if (pending || paused) failures.push(`c${client.index} tab ${i}: status has pending ${pending}, paused ${paused}`);
+    }
     const pending = await world.drive(engine.pendingCount());
     if (pending !== 0) failures.push(`c${client.index}: ${pending} ops still pending`);
     const st = engine.status();
@@ -431,8 +511,10 @@ export async function runSeed(seed, options = {}) {
     failures.push(...checkDurability(client, received));
   }
   for (const client of clients) {
-    client.instance.engine.stop();
-    await world.drive(client.instance.engine.close());
+    for (const t of tabsOf(client)) {
+      t.engine.stop();
+      await world.drive(t.engine.close());
+    }
   }
   await network.close();
 
@@ -441,7 +523,7 @@ export async function runSeed(seed, options = {}) {
     ok: failures.length === 0,
     failures,
     digest: JSON.stringify(stored.map((r) => [r.version, r.collection, r.id, r.partition, r.deletedAt, r.deleteHlc, r.lastClientId, r.fields, r.fieldHlc])),
-    stats: { policy: custom ? 'custom' : policy, partitioned, clients: nClients, writes: clients.reduce((n, c) => n + c.writes.length, 0), virtualSeconds: Math.round((world.time - T0) / 1000) },
+    stats: { policy: custom ? 'custom' : policy, partitioned, tabs: tabbed ? (locks ? 'locks' : 'no locks') : 'no', clients: nClients, writes: clients.reduce((n, c) => n + c.writes.length, 0), virtualSeconds: Math.round((world.time - T0) / 1000) },
   };
 }
 
