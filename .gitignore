@@ -12,3 +12,6 @@ ios/build/
 android/build/
 android/.gradle/
 *.xcuserstate
+.packs/
+examples/server/sync.db*
+examples/*/package-lock.json

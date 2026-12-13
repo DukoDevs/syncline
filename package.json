@@ -25,7 +25,10 @@
     "bench": "node scripts/bench.mjs",
     "compat:redux": "node scripts/compat-redux.mjs",
     "test:browsers": "node scripts/test-browsers.mjs",
-    "test:native": "node scripts/test-native.mjs"
+    "test:native": "node scripts/test-native.mjs",
+    "pack": "node scripts/pack.mjs",
+    "example:server": "node examples/server/server.mjs",
+    "test:examples": "node scripts/test-examples.mjs"
   },
   "devDependencies": {
     "typescript": "7.0.2"

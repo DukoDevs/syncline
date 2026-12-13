@@ -2,19 +2,50 @@
 
 Offline-first data sync for React Native and the web. It works with any backend, has **no runtime dependencies** and connects directly to **Redux Toolkit**.
 
-> **Status: in development, nothing published yet.** The protocol ([spec/PROTOCOL.md](spec/PROTOCOL.md)), the core engine, a reference server (HTTP, SQLite) the [Redux Toolkit binding](packages/redux/README.md) and persistent storage for [the web](packages/storage-indexeddb/README.md) and [React Native](packages/storage-sqlite/README.md) exist. The plan is in [docs/ENGINEERING.md](docs/ENGINEERING.md).
+> **Status: not published yet.** Everything below works and is tested in this repository; the first release, v0.1.0, is being prepared.
 
-## What it will do
+- A durable outbox: writes made offline are kept on the device and sent when there is a network.
+- Syncs with **any** backend that implements a small, documented HTTP protocol, with a conformance suite to prove it. Or use the included server.
+- Conflicts handled per collection, field by field by default, or by your own rule.
+- Synced data appears in your Redux store as `createEntityAdapter`-shaped state.
+- Storage on the system's own SQLite (iOS, Android), IndexedDB (web, any number of tabs) or your own adapter.
 
-- A durable outbox, so writes made offline are never lost
-- Pull/push sync against **any** backend that implements a small, documented HTTP protocol, with a conformance suite to prove it
-- Conflict handling per collection (field-level last-writer-wins by default)
-- Synced data appears in your Redux store as `createEntityAdapter`-shaped state
-- Storage on the OS's built-in SQLite (iOS/Android), IndexedDB (web) or your own adapter
+```ts
+const engine = createSyncEngine({
+  storage: sqliteStorage(), // or indexedDBStorage() on the web
+  transport: fetchTransport({ url: 'https://api.example.com/sync' }),
+  collections: { todos: {} },
+  schemaVersion: 1,
+});
+const sync = createSyncRedux<{ todos: Todo }>(engine);
+
+dispatch(sync.actions.put('todos', { title: 'Milk', done: false })); // stored now, synced when online
+const todos = useSelector(sync.selectors('todos').selectAll);
+```
+
+## Guides
+
+- [Getting started](docs/guides/getting-started.md): an offline todo app in about 20 minutes
+- [Backend guide](docs/guides/backend.md): the included server, or your own
+- [Conflicts](docs/guides/conflicts.md)
+- [Changing your data later](docs/guides/migrations.md)
+- Examples: [Expo](examples/expo-todo/README.md), [web](examples/web-todo/README.md), [adding sync to an RTK app](examples/redux-todo/README.md)
+
+## Packages
+
+| Package | For |
+|---|---|
+| [`@syncline/core`](packages/core/README.md) | The engine. Required. |
+| [`@syncline/redux`](packages/redux/README.md) | Redux Toolkit binding |
+| [`@syncline/storage-sqlite`](packages/storage-sqlite/README.md) | Storage on iOS and Android |
+| [`@syncline/storage-indexeddb`](packages/storage-indexeddb/README.md) | Storage in the browser |
+| [`@syncline/server`](packages/server/README.md) | Reference server for Node |
+
+None has runtime dependencies. The design and plan are in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Development
 
-Requires Node 18 or later.
+Requires Node 18 or later (22.13 or later for the SQLite server tests).
 
 ```bash
 git clone --recurse-submodules https://github.com/Muneeb912-cmd/syncline.git

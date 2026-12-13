@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 4 (persistent storage). |
+| **Status** | Phase 5 (examples, guides, first release). |
 | **Document owner** | Project maintainer |
 | **Last updated** | 2026-12-11 |
 | **Applies to** | `syncline` monorepo, all packages |
@@ -385,7 +385,7 @@ Android ships the SQLite version of each OS release, and RN's minimum Android (A
 
 ### 10.3 Data and protocol compatibility
 
-- **Local schema migrations** are forward-only, numbered functions run inside a transaction at `open()`. A failed migration leaves the old data untouched.
+- **Storage migrations** (Syncline's own tables) are forward-only and run inside a transaction at `open()`. A failed migration leaves the old data untouched, and storage written by a newer version is refused. **App data** changes are ordinary writes plus `schemaVersion` and `minSchemaVersion`: see [docs/guides/migrations.md](guides/migrations.md).
 - **Protocol version** is sent with every request. The server supports versions *N* and *N-1* for at least 12 months after *N* ships.
 - **Unknown fields are kept.** Clients store and forward record fields they don't recognise, so an older app version never erases data written by a newer one.
 
@@ -533,7 +533,9 @@ syncline/
 │   └── server/
 ├── examples/
 │   ├── expo-todo/           # RN + RTK, offline todo list
-│   └── web-todo/
+│   ├── web-todo/            # Vite + React + RTK, IndexedDB
+│   ├── redux-todo/          # an RTK app before and after adding sync
+│   └── server/              # the sync server both apps use
 └── scripts/                 # size check, API report, release, dependency guard
 ```
 
@@ -541,7 +543,7 @@ syncline/
 
 - Trunk-based: short-lived branches `feat/…`, `fix/…`, `docs/…` merged to `main` by PR. Squash merge with a Conventional Commit title.
 - `main` is protected: CI must pass and the PR must be reviewed (self-review checklist while solo).
-- Releases: `scripts/release.mjs` bumps versions, generates `CHANGELOG.md` from Conventional Commits and tags. A GitHub Actions workflow publishes to npm with `--provenance` on tag push. Pre-releases use the `next` dist-tag.
+- Releases: `scripts/release.mjs` sets the version everywhere and drafts `CHANGELOG.md` from Conventional Commits; the tag is pushed by hand after the release PR is merged. A GitHub Actions workflow publishes to npm with `--provenance` on tag push. Pre-releases use the `next` dist-tag. Steps in [RELEASING.md](RELEASING.md).
 - Until 1.0, minor versions may break the API, with migration notes in the changelog. The **protocol** is frozen at v1 from the first public release.
 
 ### 15.4 CI (GitHub Actions)
@@ -552,7 +554,9 @@ syncline/
 | `compat` | Every PR | Node 18 / 20 / 22 / 24 matrix, Redux and RTK version matrix |
 | `simulate` | Nightly | 10,000-seed simulation plus benchmarks |
 | `browsers` | Every PR | IndexedDB in Chrome and Firefox |
-| `native` | PRs touching storage, plus nightly | iOS simulator, and Android emulators with API 24 and 36 |
+| `native` | PRs touching storage, plus nightly | iOS simulator, Android emulators with API 24 and 36, and native builds of the Expo example |
+| `examples` | Every PR | The web example in Chrome against the example server; the Expo example type-checked and bundled |
+| `release` | A `v*` tag | `verify`, then publish to npm with provenance (docs/RELEASING.md) |
 | `release` | Tag `v*` | Build, test, publish with provenance |
 
 ### 15.5 Definition of done (per PR)
@@ -602,7 +606,7 @@ Each phase has an **exit test**: it is not done until that test passes.
 | Q2 | Is `node:sqlite` stable enough in the active Node LTS for the reference server? If not, the server ships with a pluggable store and uses the in-memory store for tests. | Phase 2 |
 | Q3 | Default `lww-field` vs `server-order`: run the Phase 1 simulator on both and confirm the field-level HLC metadata cost on the server is acceptable. | Phase 1 |
 | Q4 | Should `@syncline/storage-sqlite` also expose a raw SQL API for app queries, or stay sync-only? **Answered: sync-only** (ADR 0024). | Phase 4 |
-| Q5 | Expo config plugin needed for the native module, or does autolinking cover it? The module needs no settings in the app, so autolinking should be enough. To confirm with the Expo example. | Phase 5 |
+| Q5 | Expo config plugin needed for the native module, or does autolinking cover it? **Answered: autolinking is enough.** Expo SDK 58 linked it in the Expo example with no plugin. | Phase 5 |
 
 ---
 
