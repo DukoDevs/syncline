@@ -2,7 +2,7 @@
   "name": "@syncline/storage-indexeddb",
   "version": "0.0.0",
   "private": true,
-  "description": "IndexedDB storage adapter for Syncline, with multi-tab coordination.",
+  "description": "IndexedDB storage adapter for Syncline, safe to use from several tabs.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -33,5 +33,8 @@
   },
   "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/storage-indexeddb#readme",
   "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
-  "dependencies": {}
+  "dependencies": {},
+  "peerDependencies": {
+    "@syncline/core": "0.0.0"
+  }
 }
