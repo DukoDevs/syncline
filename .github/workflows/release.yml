@@ -1,0 +1,47 @@
+name: Release
+
+# Publishes to npm when a version tag is pushed. See docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm provenance: a signed record of which commit and workflow built each package
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run verify
+      - name: The tag matches every package's version
+        run: |
+          for p in packages/*/package.json; do
+            v=$(node -p "require('./$p').version")
+            [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "$p has $v, the tag is $GITHUB_REF_NAME"; exit 1; }
+          done
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          tag=latest
+          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          # core first: the others name it as a peer.
+          for dir in core redux storage-indexeddb storage-sqlite server; do
+            if [ "$(node -p "require('./packages/$dir/package.json').private === true")" = true ]; then
+              echo "skip $dir (private)"; continue
+            fi
+            (cd packages/$dir && npm publish --provenance --access public --tag $tag)
+          done
