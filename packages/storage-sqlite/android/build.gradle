@@ -1,0 +1,22 @@
+apply plugin: "com.android.library"
+apply plugin: "com.facebook.react"
+
+def fromApp = { name, fallback -> rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback }
+
+android {
+  namespace "dev.syncline.sqlite"
+  compileSdkVersion fromApp("compileSdkVersion", 35)
+
+  defaultConfig {
+    minSdkVersion fromApp("minSdkVersion", 24)
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+}

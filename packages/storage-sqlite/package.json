@@ -23,8 +23,12 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "android/build.gradle",
+    "android/src",
     "dist",
-    "src"
+    "ios",
+    "src",
+    "SynclineStorageSqlite.podspec"
   ],
   "repository": {
     "type": "git",
@@ -35,6 +39,20 @@
   "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
+    "@syncline/core": "0.0.0",
     "react-native": ">=0.76.0"
+  },
+  "codegenConfig": {
+    "name": "SynclineSqliteSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "dev.syncline.sqlite"
+    },
+    "ios": {
+      "modulesProvider": {
+        "SynclineSqlite": "SynclineSqlite"
+      }
+    }
   }
 }
