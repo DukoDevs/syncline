@@ -179,10 +179,10 @@ export function createReducer(name: string, initial: SynclineState, compare: { [
         const row = (action as ConflictAction).payload;
         return { ...state, conflicts: state.conflicts.filter((c) => c.id !== row.id).concat(row) };
       }
-      case 'conflictDismissed':
-        return { ...state, conflicts: state.conflicts.filter((c) => c.id !== (action.payload as { id: string }).id) };
-      case 'wiped':
-        return { ...state, conflicts: [] };
+      case 'resolved': {
+        const { ids } = action.payload as { ids: string[] };
+        return { ...state, conflicts: state.conflicts.filter((c) => !ids.includes(c.id)) };
+      }
       default:
         return state;
     }
