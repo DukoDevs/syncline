@@ -66,7 +66,7 @@ export function sqliteStore(db: SqliteDatabase, options: SqliteStoreOptions = {}
     BEGIN IMMEDIATE;
     CREATE TABLE IF NOT EXISTS ${p}meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     INSERT OR IGNORE INTO ${p}meta (key, value) VALUES ('layout', '${LAYOUT}');
-    CREATE TABLE IF NOT EXISTS ${p}clients (client_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_seq INTEGER NOT NULL, last_push_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS ${p}clients (client_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_seq INTEGER NOT NULL, last_push_at INTEGER NOT NULL, scopes TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS ${p}records (
       collection TEXT NOT NULL, id TEXT NOT NULL, partition TEXT NOT NULL, version INTEGER NOT NULL,
       fields TEXT NOT NULL, field_hlc TEXT NOT NULL, delete_hlc TEXT, deleted_at INTEGER, last_client_id TEXT NOT NULL,
@@ -79,7 +79,7 @@ export function sqliteStore(db: SqliteDatabase, options: SqliteStoreOptions = {}
   const getMeta = db.prepare(`SELECT value FROM ${p}meta WHERE key = ?`);
   const setMeta = db.prepare(`INSERT OR REPLACE INTO ${p}meta (key, value) VALUES (?, ?)`);
   const getClient = db.prepare(`SELECT * FROM ${p}clients WHERE client_id = ?`);
-  const putClient = db.prepare(`INSERT OR REPLACE INTO ${p}clients (client_id, user_id, last_seq, last_push_at) VALUES (?, ?, ?, ?)`);
+  const putClient = db.prepare(`INSERT OR REPLACE INTO ${p}clients (client_id, user_id, last_seq, last_push_at, scopes) VALUES (?, ?, ?, ?, ?)`);
   const getRecord = db.prepare(`SELECT * FROM ${p}records WHERE collection = ? AND id = ?`);
   const putRecord = db.prepare(
     `INSERT OR REPLACE INTO ${p}records (collection, id, partition, version, fields, field_hlc, delete_hlc, deleted_at, last_client_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -123,11 +123,11 @@ export function sqliteStore(db: SqliteDatabase, options: SqliteStoreOptions = {}
       if (m.hlc !== null) setMeta.run('hlc', m.hlc);
     },
     getClient: async (id) => {
-      const r = getClient.get(id) as { client_id: string; user_id: string; last_seq: number; last_push_at: number } | undefined;
-      return r ? { clientId: r.client_id, userId: r.user_id, lastSeq: r.last_seq, lastPushAt: r.last_push_at } : null;
+      const r = getClient.get(id) as { client_id: string; user_id: string; last_seq: number; last_push_at: number; scopes: string } | undefined;
+      return r ? { clientId: r.client_id, userId: r.user_id, lastSeq: r.last_seq, lastPushAt: r.last_push_at, scopes: JSON.parse(r.scopes) as ClientRow['scopes'] } : null;
     },
     putClient: async (c: ClientRow) => {
-      putClient.run(c.clientId, c.userId, c.lastSeq, c.lastPushAt);
+      putClient.run(c.clientId, c.userId, c.lastSeq, c.lastPushAt, JSON.stringify(c.scopes));
     },
     getRecord: async (collection, id) => {
       const r = getRecord.get(collection, id) as Row | undefined;
