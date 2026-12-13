@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Syncline Todo",
+    "slug": "syncline-expo-todo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": { "bundleIdentifier": "dev.syncline.example.todo" },
+    "android": { "package": "dev.syncline.example.todo" }
+  }
+}
