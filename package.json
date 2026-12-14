@@ -29,6 +29,8 @@
     "pack": "node scripts/pack.mjs",
     "example:server": "node examples/server/server.mjs",
     "test:examples": "node scripts/test-examples.mjs",
+    "test:starter": "node scripts/test-starter-device.mjs",
+    "social-card": "node scripts/social-card.mjs",
     "demo:gif": "node scripts/demo-gif.mjs",
     "docs": "node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check"

@@ -16,3 +16,4 @@ android/.gradle/
 examples/server/sync.db*
 examples/*/package-lock.json
 site/
+starter/*/package-lock.json

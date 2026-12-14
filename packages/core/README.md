@@ -1,22 +1,27 @@
 # @dukodevs/syncline
 
-Sync engine for Syncline: outbox, rebase, HLC clock, conflict policies and the protocol client.
+Offline-first data sync for React Native and the web. Your app writes to a local database and keeps working without a network; Syncline sends the changes to your backend in the background, pulls changes from other devices, and resolves conflicts field by field. Works with any backend through a small HTTP protocol, and with Redux Toolkit. Zero runtime dependencies.
 
-> Not published yet. See the [engineering plan](../../docs/ENGINEERING.md) for the design and roadmap.
+```bash
+npm install @dukodevs/syncline
+# plus storage: @dukodevs/syncline-storage-sqlite (iOS, Android) or @dukodevs/syncline-storage-indexeddb (web)
+```
+
+[Documentation](https://dukodevs.github.io/syncline/) · [Starter app for iOS and Android](https://dukodevs.github.io/syncline/starter/) · [GitHub](https://github.com/DukoDevs/syncline) · [Changelog](https://dukodevs.github.io/syncline/CHANGELOG.html)
 
 ## Storage
 
 | Platform | Use |
 |---|---|
-| React Native | [`@dukodevs/syncline-storage-sqlite`](../storage-sqlite/README.md) |
-| Web | [`@dukodevs/syncline-storage-indexeddb`](../storage-indexeddb/README.md) |
+| React Native | [`@dukodevs/syncline-storage-sqlite`](https://dukodevs.github.io/syncline/packages/storage-sqlite/) |
+| Web | [`@dukodevs/syncline-storage-indexeddb`](https://dukodevs.github.io/syncline/packages/storage-indexeddb/) |
 | Tests, server-side rendering | `memoryStorage()`, included here |
 | Another SQLite library | `sqlStorage(driver)` from `@dukodevs/syncline/sql` |
 | Anything else | Your own `StorageAdapter` |
 
 ### Another SQLite library
 
-`@dukodevs/syncline/sql` has the tables and queries. You supply `open`, `run` and `close`. Ready to copy: [op-sqlite](../../compat/native/recipes/op-sqlite.ts) and [expo-sqlite](../../compat/native/recipes/expo-sqlite.ts).
+`@dukodevs/syncline/sql` has the tables and queries. You supply `open`, `run` and `close`. Ready to copy: [op-sqlite](https://github.com/DukoDevs/syncline/blob/main/compat/native/recipes/op-sqlite.ts) and [expo-sqlite](https://github.com/DukoDevs/syncline/blob/main/compat/native/recipes/expo-sqlite.ts).
 
 ### Your own adapter
 

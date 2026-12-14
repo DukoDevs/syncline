@@ -9,6 +9,7 @@ on:
       - 'packages/core/src/testing.ts'
       - 'compat/native/**'
       - 'examples/expo-todo/**'
+      - 'starter/**'
       - 'scripts/test-native.mjs'
       - '.github/workflows/native.yml'
   schedule:
@@ -82,15 +83,18 @@ jobs:
       - run: JAVA_HOME="$JAVA_HOME_17_X64" npm run test:native -- android --rn ${{ matrix.rn }}
 
   expo:
-    name: Expo example, native build (${{ matrix.platform }})
+    name: ${{ matrix.name }}, native build (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { platform: ios, os: macos-latest }
-          - { platform: android, os: ubuntu-latest }
+          - { name: Expo example, dir: examples/expo-todo, scheme: SynclineTodo, platform: ios, os: macos-latest }
+          - { name: Expo example, dir: examples/expo-todo, scheme: SynclineTodo, platform: android, os: ubuntu-latest }
+          # The starter installs the published packages from npm, as its users do.
+          - { name: Starter, dir: starter/app, scheme: SynclineStarter, platform: ios, os: macos-latest }
+          - { name: Starter, dir: starter/app, scheme: SynclineStarter, platform: android, os: ubuntu-latest }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,21 +106,52 @@ jobs:
       - run: npm ci
       - run: npm run build && npm run pack
       - run: npm install --no-audit --no-fund
-        working-directory: examples/expo-todo
+        working-directory: ${{ matrix.dir }}
       # Generates the native projects. Our module must be linked with no config plugin.
       - run: npx expo prebuild --platform ${{ matrix.platform }} --no-install
-        working-directory: examples/expo-todo
+        working-directory: ${{ matrix.dir }}
       - name: Build for the iOS simulator
         if: matrix.platform == 'ios'
-        working-directory: examples/expo-todo/ios
+        working-directory: ${{ matrix.dir }}/ios
         run: |
           pod install
           grep -q SynclineStorageSqlite Podfile.lock
-          xcodebuild -workspace SynclineTodo.xcworkspace -scheme SynclineTodo -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet CODE_SIGNING_ALLOWED=NO
+          xcodebuild -workspace ${{ matrix.scheme }}.xcworkspace -scheme ${{ matrix.scheme }} -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet CODE_SIGNING_ALLOWED=NO
       - name: Build for Android
         if: matrix.platform == 'android'
-        working-directory: examples/expo-todo/android
+        working-directory: ${{ matrix.dir }}/android
         run: |
           JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleDebug --console=plain -PreactNativeArchitectures=x86_64
           # Our module's classes are in the app.
           unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -qa 'dev/syncline/sqlite/SynclineSqliteModule'
+      # The starter's self-test, on a real simulator or emulator: storage on the device, offline
+      # writes, a restart, sync, conflicts (scripts/test-starter-device.mjs).
+      - name: Run the starter's self-test on the iOS simulator
+        if: matrix.name == 'Starter' && matrix.platform == 'ios'
+        run: |
+          udid=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0)).devices;const s=Object.keys(d).filter(k=>k.includes('iOS')).flatMap(k=>d[k]).find(x=>x.name.startsWith('iPhone'));console.log(s.udid)")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl install "$udid" ${{ matrix.dir }}/ios/build/Build/Products/Debug-iphonesimulator/${{ matrix.scheme }}.app
+          node scripts/test-starter-device.mjs ios --device "$udid"
+      - name: Let the emulator use hardware acceleration
+        if: matrix.name == 'Starter' && matrix.platform == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the starter's self-test on the Android emulator
+        if: matrix.name == 'Starter' && matrix.platform == 'android'
+        env:
+          IMAGE: system-images;android-36;google_apis;x86_64
+          ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager "$IMAGE" emulator platform-tools > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name test --package "$IMAGE" --device pixel
+          nohup emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          pid=$!
+          timeout 600 sh -c "until [ \"\$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do kill -0 $pid || exit 1; sleep 3; done" || (cat emulator.log; exit 1)
+          adb install ${{ matrix.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
+          node scripts/test-starter-device.mjs android

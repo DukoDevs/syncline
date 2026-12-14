@@ -1,7 +1,31 @@
 {
   "name": "@dukodevs/syncline",
   "version": "0.1.1",
-  "description": "Sync engine for Syncline: outbox, rebase, HLC clock, conflict policies and the protocol client.",
+  "description": "Offline-first data sync for React Native and the web: a durable outbox, background sync with any backend, and field-level conflict handling. Zero dependencies.",
+  "keywords": [
+    "offline-first",
+    "offline",
+    "sync",
+    "data-sync",
+    "offline-sync",
+    "local-first",
+    "react-native",
+    "expo",
+    "redux",
+    "redux-toolkit",
+    "typescript",
+    "zero-dependencies",
+    "outbox",
+    "conflict-resolution",
+    "background-sync",
+    "replication",
+    "hybrid-logical-clock",
+    "uuidv7",
+    "mobile",
+    "pwa",
+    "sqlite",
+    "indexeddb"
+  ],
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -52,7 +76,7 @@
     "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/core#readme",
+  "homepage": "https://dukodevs.github.io/syncline/packages/core/",
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {}
 }

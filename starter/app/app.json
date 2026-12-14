@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Syncline Starter",
+    "slug": "syncline-starter",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "dev.syncline.starter" },
+    "android": { "package": "dev.syncline.starter" }
+  }
+}
