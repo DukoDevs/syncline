@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reference sync server and conformance suite for the Syncline protocol, built on Node built-ins.",
   "license": "MIT",
   "type": "module",
@@ -34,6 +34,6 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.0"
+    "@dukodevs/syncline": "0.1.1"
   }
 }
