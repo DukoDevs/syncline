@@ -121,7 +121,14 @@ jobs:
         if: matrix.platform == 'android'
         working-directory: ${{ matrix.dir }}/android
         run: |
-          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleDebug --console=plain -PreactNativeArchitectures=x86_64
+          build() { JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleDebug --console=plain -PreactNativeArchitectures=x86_64 "$@"; }
+          # The Gradle plugin portal sometimes refuses a runner; then show why, and try once more.
+          build || {
+            curl -sSIL https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom | grep -iE '^(HTTP|location)' || true
+            sleep 30
+            build --info --refresh-dependencies 2>&1 | grep -vE '^(Resolve mutations|Caching disabled|Skipping task)' | tail -400
+            test "${PIPESTATUS[0]}" = 0
+          }
           # Our module's classes are in the app.
           unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -qa 'dev/syncline/sqlite/SynclineSqliteModule'
       # The starter's self-test, on a real simulator or emulator: storage on the device, offline
