@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { FlatList, Pressable, SafeAreaView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { type AppDispatch, store } from './store';
 import { engine, sync } from './sync';
@@ -13,6 +14,7 @@ function Todos() {
   const { online, pending } = useSelector(sync.selectStatus);
   const [title, setTitle] = useState('');
   const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   if (!ready) return <Text style={styles.note}>Loading…</Text>;
   return (
@@ -44,6 +46,16 @@ function Todos() {
       <FlatList
         data={todos}
         keyExtractor={(todo) => todo.id}
+        // Pull down to sync now; otherwise the engine syncs after each change and every minute.
+        refreshing={refreshing}
+        onRefresh={
+          offline
+            ? undefined
+            : () => {
+                setRefreshing(true);
+                void engine.sync().finally(() => setRefreshing(false));
+              }
+        }
         renderItem={({ item }) => (
           <View style={styles.row}>
             <Switch value={item.done} onValueChange={() => void dispatch(toggled(item))} />
@@ -61,10 +73,12 @@ function Todos() {
 export function App() {
   return (
     <Provider store={store}>
-      <SafeAreaView style={styles.screen}>
-        <Todos />
-        <StatusBar style="auto" />
-      </SafeAreaView>
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.screen}>
+          <Todos />
+          <StatusBar style="auto" />
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Provider>
   );
 }
