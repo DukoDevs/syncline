@@ -221,7 +221,7 @@ export {};
 
 ```ts
 /** Package version. Kept in sync with package.json by the release script and checked by the test suite. */
-export declare const VERSION = "0.0.0";
+export declare const VERSION = "0.1.0";
 export { createSyncRedux } from './binding.js';
 export type { Changes, CollectionSelectors, CollectionTypes, NewRecord, SyncDispatch, SyncRedux, SyncReduxOptions, TypedWrite } from './binding.js';
 export type { EntityState, SynclineState } from './reducer.js';
