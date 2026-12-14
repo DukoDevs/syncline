@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-14)
+
+No code changes from 0.1.1; nothing to migrate.
+
+- **Starter app** for iOS and Android: an offline-first Expo app with its own sync server, ready to copy with `npx degit DukoDevs/syncline/starter my-app`. Its built-in self-test checks storage, offline writes, restarts, sync and conflicts on the device, and CI runs it on an iOS simulator and an Android emulator ([starter guide](https://dukodevs.github.io/syncline/starter/)) (#13).
+- Clearer package descriptions and keywords on npm, the documentation website as each package's homepage, and package READMEs whose links work on npmjs.com (#13).
+
 ## 0.1.1 (2026-12-14)
 
 No code changes from 0.1.0; nothing to migrate.
