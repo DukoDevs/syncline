@@ -6,8 +6,10 @@ Packages are published to npm by the [release workflow](../.github/workflows/rel
 
 1. **The npm scope.** The packages are published under the npm organization `dukodevs` ([ADR 0025](adr/0025-package-names-under-dukodevs.md)).
 2. **Two-factor authentication** on the npm account, for writes.
-3. **A token for the workflow.** On npmjs.com create a granular access token with read and write access to the `@dukodevs` scope, and an expiry. In GitHub, the `npm` environment of `DukoDevs/syncline` holds it as the secret `NPM_TOKEN` and names a required reviewer, so every publish waits for approval.
-4. After the first release, you can switch each package to npm's trusted publishing (no token) and delete the secret.
+3. **Trusted publishing, no token.** Each package's *Settings* page on npmjs.com has a trusted publisher: GitHub Actions, organization `DukoDevs`, repository `syncline`, workflow `release.yml`, environment `npm`, with *Allow npm publish* ticked. npm then accepts a publish only from that workflow, in that environment, and there is no token to leak or renew.
+4. **An approval for every publish.** In GitHub, the `npm` environment of `DukoDevs/syncline` names a required reviewer and accepts only `v*` tags, so every publish waits for a maintainer.
+
+**A package published for the first time** (for example `@dukodevs/syncline-react`) cannot have a trusted publisher yet, because npm only offers it for packages that exist. Publish its first version with a short-lived granular token stored as the environment secret `NPM_TOKEN` and passed as `NODE_AUTH_TOKEN` to the publish step, add the trusted publisher, then remove the secret and revoke the token.
 
 ## Each release
 
