@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-14)
+
+No code changes from 0.1.0; nothing to migrate.
+
+- Published with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): npm accepts these packages only from this repository's release workflow, and no publishing token exists. Provenance as before.
+- The documentation is now also a website: https://dukodevs.github.io/syncline/ (#10).
+- Contributing guide, security policy and code of conduct (#10).
+
 ## 0.1.0 (2026-12-14)
 
 The first release. Before 1.0, a minor version may change the API; each release says how to migrate. The protocol is v1 and stable.

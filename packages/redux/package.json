@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-redux",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Redux Toolkit binding for Syncline: reducer, middleware, action creators, selectors and matchers.",
   "license": "MIT",
   "type": "module",
@@ -35,7 +35,7 @@
   "dependencies": {},
   "peerDependencies": {
     "@reduxjs/toolkit": ">=1.9.0",
-    "@dukodevs/syncline": "0.1.0",
+    "@dukodevs/syncline": "0.1.1",
     "redux": ">=4.0.0"
   },
   "peerDependenciesMeta": {
