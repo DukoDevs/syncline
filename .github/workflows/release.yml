@@ -43,5 +43,9 @@ jobs:
             if [ "$(node -p "require('./packages/$dir/package.json').private === true")" = true ]; then
               echo "skip $dir (private)"; continue
             fi
+            name=$(node -p "require('./packages/$dir/package.json').name")
+            if npm view "$name@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+              echo "skip $name@${GITHUB_REF_NAME#v} (already published; a rerun goes on with the rest)"; continue
+            fi
             (cd packages/$dir && npm publish --provenance --access public --tag $tag)
           done
