@@ -31,6 +31,8 @@ const todos = useSelector(sync.selectors('todos').selectAll);
 
 ## Guides
 
+The documentation is also published as a website: **https://dukodevs.github.io/syncline/**
+
 - [Getting started](docs/guides/getting-started.md): an offline todo app in about 20 minutes
 - [Backend guide](docs/guides/backend.md): the included server, or your own
 - [Conflicts](docs/guides/conflicts.md)
@@ -62,6 +64,10 @@ npm run simulate -- --seeds 1000   # longer run of the deterministic sync simula
 ```
 
 Design decisions are recorded in [docs/adr/](docs/adr/README.md).
+
+## Contributing
+
+Issues and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

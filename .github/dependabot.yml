@@ -1,0 +1,13 @@
+# Keeps the pinned GitHub Actions up to date. npm packages are left alone on purpose: the only
+# development dependency is TypeScript, upgraded by hand (ADR 0015), and there are no runtime ones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

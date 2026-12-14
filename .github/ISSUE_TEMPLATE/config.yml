@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/DukoDevs/syncline/discussions
+    about: Ask how to do something, or discuss a feature before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/DukoDevs/syncline/security/advisories/new
+    about: Report it privately. Please do not open a public issue.

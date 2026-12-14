@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. A small example that shows the problem is the fastest way to a fix. Do not include tokens or personal data.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      multiple: true
+      options:
+        - "@dukodevs/syncline"
+        - "@dukodevs/syncline-redux"
+        - "@dukodevs/syncline-storage-sqlite"
+        - "@dukodevs/syncline-storage-indexeddb"
+        - "@dukodevs/syncline-server"
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Steps or a minimal code sample. A failing simulation seed (`npm run simulate -- --seed <n>`) is ideal.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Platform and versions that matter (React Native, Expo, browser, Node, Redux Toolkit, your backend).
+      placeholder: "React Native 0.83, Android 14 emulator, RTK 2.5, own Go backend"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or status
+      description: Output of `engine.status()`, `rejected` or `error` events, server responses.
+      render: text
