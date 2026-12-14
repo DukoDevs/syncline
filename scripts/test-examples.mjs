@@ -1,8 +1,10 @@
 // Installs the examples from packed packages, as a user would, and checks them:
 // - web-todo: type-check, build, then drive it in headless Chrome against the example server
 //   (online write, offline write, back online, reload);
-// - expo-todo: type-check and bundle the JavaScript for iOS and Android (no native build).
-// Usage: npm run build && node scripts/test-examples.mjs [web] [expo]
+// - expo-todo: type-check and bundle the JavaScript for iOS and Android (no native build);
+// - starter: installs the published packages from npm, as its users do. Type-check, bundle, and
+//   run its self-test (the checks the app runs on a phone) in Node against the starter server.
+// Usage: npm run build && node scripts/test-examples.mjs [web] [expo] [starter]
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +13,7 @@ import { run, serve } from './lib/processes.mjs';
 import { ROOT } from './lib/packages.mjs';
 
 const args = process.argv.slice(2);
-const which = args.length ? args : ['web', 'expo'];
+const which = args.length ? args : ['web', 'expo', 'starter'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_PORT = 8787;
 const WEB_PORT = 5199;
@@ -104,12 +106,33 @@ function testExpo() {
   }
 }
 
-run('node', ['scripts/pack.mjs'], ROOT);
+async function testStarter() {
+  const app = join(ROOT, 'starter', 'app');
+  const server = join(ROOT, 'starter', 'server');
+  const out = mkdtempSync(join(tmpdir(), 'syncline-starter-'));
+  const port = 8788;
+  run('npm', ['install', '--no-audit', '--no-fund'], server);
+  run('npm', ['install', '--no-audit', '--no-fund'], app);
+  run('npm', ['run', 'typecheck'], app);
+  run('npx', ['expo', 'export', '--platform', 'ios', '--platform', 'android', '--output-dir', join(out, 'export')], app);
+  console.log('✓ starter: type-checks and bundles for iOS and Android');
+  const stop = await serve('node', ['--no-warnings', 'server.mjs'], server, `http://localhost:${port}/sync/pull`, { PORT: String(port), DB: join(out, 'sync.db') });
+  try {
+    run('node', ['--experimental-strip-types', '--no-warnings', 'scripts/selftest.ts', `http://localhost:${port}`], app);
+    console.log('✓ starter: the self-test passes against the starter server');
+  } finally {
+    stop();
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
+if (which.some((name) => name !== 'starter')) run('node', ['scripts/pack.mjs'], ROOT);
 let failed = false;
 for (const name of which) {
   try {
     if (name === 'web') await testWeb();
     else if (name === 'expo') testExpo();
+    else if (name === 'starter') await testStarter();
     else throw new Error(`unknown example ${name}`);
   } catch (err) {
     failed = true;

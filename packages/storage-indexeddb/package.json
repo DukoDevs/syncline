@@ -1,7 +1,27 @@
 {
   "name": "@dukodevs/syncline-storage-indexeddb",
   "version": "0.1.1",
-  "description": "IndexedDB storage adapter for Syncline, safe to use from several tabs.",
+  "description": "IndexedDB storage for Syncline in the browser: offline-first data that any number of tabs share safely. For web apps, PWAs and Electron.",
+  "keywords": [
+    "offline-first",
+    "offline",
+    "sync",
+    "data-sync",
+    "offline-sync",
+    "local-first",
+    "redux",
+    "redux-toolkit",
+    "typescript",
+    "zero-dependencies",
+    "indexeddb",
+    "browser",
+    "web",
+    "pwa",
+    "electron",
+    "storage",
+    "persistence",
+    "multi-tab"
+  ],
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -30,7 +50,7 @@
     "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/storage-indexeddb"
   },
-  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/storage-indexeddb#readme",
+  "homepage": "https://dukodevs.github.io/syncline/packages/storage-indexeddb/",
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {

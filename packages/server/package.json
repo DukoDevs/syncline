@@ -1,7 +1,25 @@
 {
   "name": "@dukodevs/syncline-server",
   "version": "0.1.1",
-  "description": "Reference sync server and conformance suite for the Syncline protocol, built on Node built-ins.",
+  "description": "Sync server for offline-first apps in Node: push and pull endpoints for Syncline, per-user data partitions, a SQLite store and a protocol conformance suite.",
+  "keywords": [
+    "offline-first",
+    "offline",
+    "sync",
+    "data-sync",
+    "offline-sync",
+    "local-first",
+    "typescript",
+    "zero-dependencies",
+    "server",
+    "backend",
+    "nodejs",
+    "sqlite",
+    "api",
+    "conflict-resolution",
+    "replication",
+    "sync-server"
+  ],
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -30,7 +48,7 @@
     "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/server"
   },
-  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/server#readme",
+  "homepage": "https://dukodevs.github.io/syncline/packages/server/",
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {

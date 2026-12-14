@@ -1,8 +1,12 @@
 # @dukodevs/syncline-redux
 
-Offline-first data in your Redux store. Works with Redux Toolkit 1.9 and 2.x (Redux 4 and 5), and adds no dependencies.
+Offline-first data in your Redux store. Works with Redux Toolkit 1.9 and 2.x (Redux 4 and 5), and adds no dependencies. Records appear as `createEntityAdapter`-shaped state, writes are optimistic and survive restarts, and sync status and conflicts have selectors.
 
-> Not published yet. See the [engineering plan](../../docs/ENGINEERING.md) for the design and roadmap.
+```bash
+npm install @dukodevs/syncline @dukodevs/syncline-redux
+```
+
+[Documentation](https://dukodevs.github.io/syncline/) · [Starter app for iOS and Android](https://dukodevs.github.io/syncline/starter/) · [GitHub](https://github.com/DukoDevs/syncline) · [Changelog](https://dukodevs.github.io/syncline/CHANGELOG.html)
 
 ## Setup
 

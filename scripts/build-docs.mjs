@@ -16,6 +16,8 @@ const check = args.includes('--check');
 const outArg = args.indexOf('--out');
 const out = check ? mkdtempSync(path.join(tmpdir(), 'syncline-site-')) : path.resolve(root, outArg >= 0 ? args[outArg + 1] : 'site');
 const REPO = 'https://github.com/DukoDevs/syncline';
+const SITE = 'https://dukodevs.github.io/syncline/';
+const TAGLINE = 'Offline-first data sync for React Native and the web, with any backend, zero runtime dependencies and a Redux Toolkit binding.';
 const version = JSON.parse(readFileSync(path.join(root, 'packages/core/package.json'), 'utf8')).version;
 
 const list = (dir, re) =>
@@ -26,7 +28,7 @@ const list = (dir, re) =>
 
 // The navigation, in order. Pages not listed here (each ADR) are still built and linked.
 const NAV = [
-  ['Start', [['README.md', 'Overview'], ['docs/guides/getting-started.md', 'Getting started']]],
+  ['Start', [['README.md', 'Overview'], ['starter/README.md', 'Starter app'], ['docs/guides/getting-started.md', 'Getting started']]],
   ['Guides', [['docs/guides/backend.md', 'Your own backend'], ['docs/guides/conflicts.md', 'Conflicts'], ['docs/guides/migrations.md', 'Schema changes']]],
   [
     'Packages',
@@ -60,7 +62,7 @@ const NAV = [
   ],
 ];
 const pages = [...new Set([...NAV.flatMap(([, items]) => items.map(([f]) => f)), ...list('docs/adr', /^\d{4}-(?!template).*\.md$/)])];
-const ASSETS = ['docs/demo.gif'];
+const ASSETS = ['docs/demo.gif', 'docs/social-card.png'];
 
 // Links into a submodule go to that repository.
 const SUBMODULES = [...readFileSync(path.join(root, '.gitmodules'), 'utf8').matchAll(/path = (\S+)\s+url = (\S+?)(?:\.git)?\s/g)].map(([, p, url]) => ({ path: p, url }));
@@ -71,6 +73,13 @@ const rendered = new Map();
 
 /** Rewrite a link written for GitHub, relative to `from`, into a site link. */
 function rewrite(from, href, kind) {
+  // A link to this site written as a full URL (package READMEs use them, so they work on npm too):
+  // check it like a relative link, and keep visitors on the site.
+  if (href.startsWith(SITE)) {
+    const [p, h] = href.slice(SITE.length).split('#');
+    const file = !p || p.endsWith('/') ? `${p}README.md` : p.replace(/(^|\/)index\.html$/, '$1README.md').replace(/\.html$/, '.md');
+    href = (path.posix.relative(path.posix.dirname(from), file) || path.posix.basename(file)) + (h ? `#${h}` : '');
+  }
   if (/^[a-z]+:/i.test(href) || href.startsWith('//')) return href;
   const [target, hash = ''] = href.split('#');
   const frag = hash ? `#${hash}` : '';
@@ -112,18 +121,60 @@ function navHtml(current) {
   ).join('');
 }
 
+/** The page's first paragraph as plain text, cut at a word near 158 characters: its search snippet. */
+function summary(html) {
+  const first = /<p>([\s\S]*?)<\/p>/.exec(html.replace(/<blockquote>[\s\S]*?<\/blockquote>/g, ''));
+  const text = (first ? first[1] : '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length < 50) return TAGLINE;
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`;
+}
+
 function layout(file, { html, title, headings }) {
   const up = path.posix.relative(path.posix.dirname(pageUrl(file)), '.') || '.';
   const toc = headings.filter((h) => h.level === 2);
-  const name = file === 'README.md' ? 'Syncline' : `${title} · Syncline`;
+  const home = file === 'README.md';
+  const name = home ? 'Syncline: offline-first data sync for React Native and Redux Toolkit' : `${title} · Syncline`;
+  const description = home ? TAGLINE : summary(html);
+  const url = SITE + pageUrl(file).replace(/(^|\/)index\.html$/, '$1');
+  const image = `${SITE}docs/social-card.png`;
+  const structured = home
+    ? `<script type="application/ld+json">${JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        name: 'Syncline',
+        description: TAGLINE,
+        url: SITE,
+        codeRepository: REPO,
+        programmingLanguage: 'TypeScript',
+        runtimePlatform: ['React Native', 'Web browsers', 'Node.js'],
+        license: 'https://opensource.org/licenses/MIT',
+        version,
+        keywords: 'offline-first, data sync, React Native, Redux Toolkit, SQLite, IndexedDB, local-first, Expo',
+      }).replace(/</g, '\\u003c')}</script>\n`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(name)}</title>
-<meta name="description" content="Offline-first data sync for React Native and the web. Any backend, zero runtime dependencies, built for Redux Toolkit.">
-<link rel="stylesheet" href="${up}/style.css">
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="${home ? 'website' : 'article'}">
+<meta property="og:site_name" content="Syncline">
+<meta property="og:title" content="${escapeHtml(name)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f5fd6">${file === '404.md' ? '\n<meta name="robots" content="noindex">' : ''}
+${structured}<link rel="stylesheet" href="${up}/style.css">
 </head>
 <body>
 <header class="top">
@@ -177,6 +228,14 @@ for (const asset of ASSETS) {
 }
 cpSync(path.join(root, 'scripts/docs/style.css'), path.join(out, 'style.css'));
 writeFileSync(path.join(out, '.nojekyll'), '');
+// For search engines: every page. Submit it in Google Search Console (a project site cannot
+// have its own robots.txt, which only counts at the domain root).
+writeFileSync(
+  path.join(out, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
+    .map((f) => `  <url><loc>${SITE}${pageUrl(f).replace(/(^|\/)index\.html$/, '$1')}</loc><priority>${f === 'README.md' ? '1.0' : f.startsWith('docs/adr/') ? '0.3' : '0.7'}</priority></url>`)
+    .join('\n')}\n</urlset>\n`,
+);
 writeFileSync(
   path.join(out, '404.html'),
   // Served at any missing path, so its links are absolute.

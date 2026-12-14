@@ -1,8 +1,12 @@
 # @dukodevs/syncline-server
 
-The server side of the Syncline protocol: conflict handling, access rules, storage and HTTP, on Node built-ins with no dependencies.
+The server side of Syncline, for offline-first apps: push and pull endpoints, conflict handling, per-user access rules, a SQLite store and a conformance suite for your own backend. On Node built-ins, with no dependencies.
 
-> Not published yet. See the [engineering plan](../../docs/ENGINEERING.md) for the design and roadmap.
+```bash
+npm install @dukodevs/syncline-server
+```
+
+[Documentation](https://dukodevs.github.io/syncline/) · [Starter app for iOS and Android](https://dukodevs.github.io/syncline/starter/) · [GitHub](https://github.com/DukoDevs/syncline) · [Changelog](https://dukodevs.github.io/syncline/CHANGELOG.html)
 
 ## Quick start
 
@@ -66,4 +70,4 @@ It runs only when another client changed the record since the op was made. Retur
 - A record stays in its partition. To move it, delete it and create a new one.
 - When a user's partitions change, their devices sync from the start once. Records they can no longer read are removed.
 - Several processes can share one SQLite file, each with its own connection.
-- To check a backend of your own against the protocol, see [spec/vectors](../../spec/vectors/README.md).
+- To check a backend of your own against the protocol, see [spec/vectors](https://dukodevs.github.io/syncline/spec/vectors/).

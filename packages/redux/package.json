@@ -1,7 +1,28 @@
 {
   "name": "@dukodevs/syncline-redux",
   "version": "0.1.1",
-  "description": "Redux Toolkit binding for Syncline: reducer, middleware, action creators, selectors and matchers.",
+  "description": "Redux Toolkit binding for Syncline: offline-first synced data in your Redux store, with optimistic writes, sync status, selectors and conflict handling.",
+  "keywords": [
+    "offline-first",
+    "offline",
+    "sync",
+    "data-sync",
+    "offline-sync",
+    "local-first",
+    "react-native",
+    "expo",
+    "redux",
+    "redux-toolkit",
+    "typescript",
+    "zero-dependencies",
+    "rtk",
+    "redux-middleware",
+    "entity-adapter",
+    "optimistic-updates",
+    "state-management",
+    "react",
+    "conflict-resolution"
+  ],
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -30,7 +51,7 @@
     "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/redux"
   },
-  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/redux#readme",
+  "homepage": "https://dukodevs.github.io/syncline/packages/redux/",
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {

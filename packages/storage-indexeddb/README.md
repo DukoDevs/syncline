@@ -1,8 +1,12 @@
 # @dukodevs/syncline-storage-indexeddb
 
-Keeps Syncline data in the browser, on IndexedDB. No dependencies, 2.5 KB.
+Offline storage for Syncline in the browser, on IndexedDB: for web apps, PWAs and Electron. Any number of tabs share one database safely. No dependencies, 2.5 KB.
 
-> Not published yet. See the [engineering plan](../../docs/ENGINEERING.md) for the design and roadmap.
+```bash
+npm install @dukodevs/syncline @dukodevs/syncline-storage-indexeddb
+```
+
+[Documentation](https://dukodevs.github.io/syncline/) · [Starter app for iOS and Android](https://dukodevs.github.io/syncline/starter/) · [GitHub](https://github.com/DukoDevs/syncline) · [Changelog](https://dukodevs.github.io/syncline/CHANGELOG.html)
 
 ```ts
 import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
@@ -16,7 +20,7 @@ const engine = createSyncEngine({
 });
 ```
 
-**Several tabs** can use the same database. A change in one shows in the others at once, and any of them can sync it, so closing a tab loses nothing. How it works: [ADR 0023](../../docs/adr/0023-several-tabs-without-a-leader.md).
+**Several tabs** can use the same database. A change in one shows in the others at once, and any of them can sync it, so closing a tab loses nothing. How it works: [ADR 0023](https://dukodevs.github.io/syncline/docs/adr/0023-several-tabs-without-a-leader.html).
 
 ## Good to know
 

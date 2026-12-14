@@ -33,6 +33,7 @@ const todos = useSelector(sync.selectors('todos').selectAll);
 
 The documentation is also published as a website: **https://dukodevs.github.io/syncline/**
 
+- **[Starter app](starter/README.md)**: a ready-to-run iOS and Android app with its own server and an on-device self-test. The fastest way to try Syncline, or to start a project.
 - [Getting started](docs/guides/getting-started.md): an offline todo app in about 20 minutes
 - [Backend guide](docs/guides/backend.md): the included server, or your own
 - [Conflicts](docs/guides/conflicts.md)

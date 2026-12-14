@@ -26,6 +26,17 @@ git tag v0.1.0 && git push origin v0.1.0
 
 The workflow checks that the tag matches every package's version, runs `npm run verify` again and publishes `core` first. A version with a suffix (`0.2.0-next.1`) goes to the `next` dist-tag; others to `latest`.
 
+**After it is on npm**, move the [starter](../starter/README.md) to the new version. It installs from npm, so it cannot move before the release is published:
+
+```bash
+git switch -c chore/starter-0.1.0
+node scripts/bump-starter.mjs 0.1.0
+npm run test:examples -- starter       # installs from npm, then the self-test against the starter server
+git commit -am "chore(starter): use 0.1.0"   # then a pull request
+```
+
+Then add a GitHub Release for the tag, with the changelog section as its notes.
+
 ## Rules
 
 - Every package has the same version, and names the others as exact peers. A release always publishes all of them.
