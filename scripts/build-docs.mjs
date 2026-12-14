@@ -80,6 +80,9 @@ function rewrite(from, href, kind) {
   }
   const abs = path.posix.normalize(path.posix.join(path.posix.dirname(from), target));
   const rel = (to) => path.posix.relative(path.posix.dirname(pageUrl(from)), to) || path.posix.basename(to);
+  // A submodule may not be checked out (CI clones without them): link to its repository.
+  const sub = SUBMODULES.find((m) => abs === m.path || abs.startsWith(`${m.path}/`));
+  if (sub) return `${sub.url}/${target.endsWith('/') ? 'tree' : 'blob'}/HEAD${abs.slice(sub.path.length)}${frag}`;
   if (abs.startsWith('..') || !existsSync(path.join(root, abs))) {
     problems.push(`${from}: link to a missing file: ${href}`);
     return href;
@@ -91,8 +94,6 @@ function rewrite(from, href, kind) {
     return rel(pageUrl(asPage)) + frag;
   }
   if (ASSETS.includes(abs)) return rel(abs);
-  const sub = SUBMODULES.find((m) => abs === m.path || abs.startsWith(`${m.path}/`));
-  if (sub) return `${sub.url}/${isDir ? 'tree' : 'blob'}/HEAD${abs.slice(sub.path.length)}${frag}`;
   return `${REPO}/${isDir ? 'tree' : kind === 'image' ? 'raw' : 'blob'}/main/${abs.replace(/\/$/, '')}${frag}`;
 }
 const pendingAnchors = [];
