@@ -2,7 +2,11 @@
 
 Offline-first data sync for React Native and the web. It works with any backend, has **no runtime dependencies** and connects directly to **Redux Toolkit**.
 
-> **Status: not published yet.** Everything below works and is tested in this repository; the first release, v0.1.0, is being prepared.
+> **Status: v0.1.0, the first release.** Before 1.0 a minor version may change the API; the [changelog](CHANGELOG.md) says how to migrate. The protocol is v1 and stable.
+
+```bash
+npm install @dukodevs/syncline @dukodevs/syncline-redux @dukodevs/syncline-storage-sqlite   # or -storage-indexeddb on the web
+```
 
 ![Two browsers with the web example: device A goes offline, keeps adding todos, and syncs them to device B when it is back online](docs/demo.gif)
 

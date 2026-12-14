@@ -257,7 +257,7 @@ export declare function createHlcClock(options: HlcClockOptions): HlcClock;
 
 ```ts
 /** Package version. Kept in sync with package.json by the release script and checked by the test suite. */
-export declare const VERSION = "0.0.0";
+export declare const VERSION = "0.1.0";
 export { createSyncEngine } from './engine.js';
 export type { ChangeEvent, CollectionConfig, PauseReason, RejectedEvent, SyncEngine, SyncEngineOptions, SyncEvents, SyncResult, SyncStatus, Write, } from './engine.js';
 export { memoryStorage } from './storage.js';

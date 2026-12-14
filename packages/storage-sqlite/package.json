@@ -1,7 +1,6 @@
 {
   "name": "@dukodevs/syncline-storage-sqlite",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "React Native storage adapter for Syncline built on the operating system's own SQLite (Turbo Module).",
   "license": "MIT",
   "type": "module",
@@ -39,7 +38,7 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.0.0",
+    "@dukodevs/syncline": "0.1.0",
     "react-native": ">=0.76.0"
   },
   "codegenConfig": {

@@ -107,7 +107,7 @@ export {};
 
 ```ts
 /** Package version. Kept in sync with package.json by the release script and checked by the test suite. */
-export declare const VERSION = "0.0.0";
+export declare const VERSION = "0.1.0";
 export { createSyncServer } from './server.js';
 export type { ConflictResolver, HttpResult, Partitions, RequestContext, Resolution, ServerCollectionConfig, ServerWrite, SyncServer, SyncServerOptions, } from './server.js';
 export { memoryStore } from './store.js';
