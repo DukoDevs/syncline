@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| **Status** | Phase 5 (examples, guides, first release). |
+| **Status** | v0.1.0 released on 2026-12-14. Next: Phase 6 (adoption). |
 | **Document owner** | Project maintainer |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-14 |
 | **Applies to** | `syncline` monorepo, all packages |
 | **Process** | Follows [`.playbook/AGENTS.md`](../.playbook/AGENTS.md). Decisions are logged in §6 and later in `docs/adr/`. |
 
@@ -494,11 +494,11 @@ All tests run with **`node:test`** and **`node:assert`**, so no test framework i
 | Unit | HLC, UUIDv7, backoff, compaction, conflict policies, reducers | Pure function tests |
 | Protocol vectors | Request/response pairs in `spec/vectors/*.json` | Run against both the client and the reference server |
 | Storage conformance | Every adapter | `@dukodevs/syncline/testing`. Memory and SQL in Node, IndexedDB in real browsers (`npm run test:browsers`), native SQLite in a real app (`npm run test:native`). |
-| **Deterministic simulation** | N clients, 1 server, a simulated network with drops, duplicates, delays and reorders, simulated crashes and clock skew | Seeded PRNG drives the whole schedule. Checks that all clients converge to the server state, no acknowledged write is lost, and the outbox is empty at quiescence. 10,000 seeds in CI nightly, 500 per PR. A failing seed reproduces exactly. |
+| **Deterministic simulation** | N clients, 1 server, a simulated network with drops, duplicates, delays and reorders, simulated crashes and clock skew | Seeded PRNG drives the whole schedule. Checks that all clients converge to the server state, no acknowledged write is lost, and the outbox is empty at quiescence. 10,000 seeds in CI nightly (plus 2,000 over HTTP and SQLite), 200 per PR in `npm test`. A failing seed reproduces exactly. |
 | Crash injection | Failures at any SQL statement, and killing the browser or app while it writes | Checks that a transaction is either whole or absent, and that every acknowledged one is there |
 | Redux integration | Real `configureStore` with RTK 1.9 and 2.x, Redux 4 and 5, types included | `npm run compat:redux`. Each version is installed in its own folder under `compat/redux/`, so the repo's only dev dependency stays TypeScript. |
 | Example app E2E | Expo and RN CLI example apps on iOS and Android | Manual checklist per release at first, automated with Maestro or Detox later (dev-only) |
-| Performance | Apply 1k / 10k changes, push 500 ops, startup with 10k pending | Benchmark script with tracked numbers. A regression over 20% fails the nightly job. |
+| Performance | Apply 1k / 10k changes, push 500 ops, startup with 10k pending | `npm run bench`, with the numbers tracked by hand per release. Planned: a nightly job that fails on a regression over 20% (not in CI yet). |
 | Size | Gzip size of each package entry | Our own script. Over budget fails CI. |
 
 ---
@@ -542,7 +542,7 @@ syncline/
 ### 15.3 Git and releases
 
 - Trunk-based: short-lived branches `feat/…`, `fix/…`, `docs/…` merged to `main` by PR. Squash merge with a Conventional Commit title.
-- `main` is protected: CI must pass and the PR must be reviewed (self-review checklist while solo).
+- `main` is protected: changes arrive by pull request, CI must pass, and force pushes and deletion are blocked. While there is one maintainer the review is the self-review checklist; a second maintainer's approval becomes required once there is one.
 - Releases: `scripts/release.mjs` sets the version everywhere and drafts `CHANGELOG.md` from Conventional Commits; the tag is pushed by hand after the release PR is merged. A GitHub Actions workflow publishes to npm with `--provenance` on tag push. Pre-releases use the `next` dist-tag. Steps in [RELEASING.md](RELEASING.md).
 - Until 1.0, minor versions may break the API, with migration notes in the changelog. The **protocol** is frozen at v1 from the first public release.
 
@@ -552,12 +552,12 @@ syncline/
 |---|---|---|
 | `verify` | Every PR | `tsc --noEmit` (strict), `node --test`, size budget, API report diff, **dependency guard** (fails if any package has a non-empty `dependencies`) |
 | `compat` | Every PR | Node 18 / 20 / 22 / 24 matrix, Redux and RTK version matrix |
-| `simulate` | Nightly | 10,000-seed simulation plus benchmarks |
+| `simulate` | Nightly | 10,000 simulation seeds, plus 2,000 over HTTP and SQLite |
 | `browsers` | Every PR | IndexedDB in Chrome and Firefox |
 | `native` | PRs touching storage, plus nightly | iOS simulator, Android emulators with API 24 and 36, and native builds of the Expo example |
 | `examples` | Every PR | The web example in Chrome against the example server; the Expo example type-checked and bundled |
-| `release` | A `v*` tag | `verify`, then publish to npm with provenance (docs/RELEASING.md) |
-| `release` | Tag `v*` | Build, test, publish with provenance |
+| `release` | A `v*` tag | `verify`, then publish to npm with provenance after a maintainer approves (docs/RELEASING.md) |
+| `pages` | Push to `main` | Build the documentation site from the Markdown (`npm run docs`) and deploy it to GitHub Pages |
 
 ### 15.5 Definition of done (per PR)
 

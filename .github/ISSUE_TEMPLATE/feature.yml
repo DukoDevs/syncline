@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change or addition.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Syncline has no runtime dependencies and a small, stable core (see docs/ENGINEERING.md). Proposals that keep it that way are much easier to accept.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: The API or behaviour you would like. Include alternatives you considered.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This changes the sync protocol, the storage schema or conflict behaviour (needs an ADR)
+        - label: I would like to work on it

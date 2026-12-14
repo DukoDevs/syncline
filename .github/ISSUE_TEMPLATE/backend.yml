@@ -1,0 +1,25 @@
+name: Backend report
+description: Tell us about a backend you connected to Syncline, working or not.
+labels: [backend]
+body:
+  - type: markdown
+    attributes:
+      value: Reports from other backends are how the protocol gets proven. Run `npm run conformance -- --url <your server>` from a clone of this repository and paste the result.
+  - type: input
+    id: stack
+    attributes:
+      label: Backend stack
+      placeholder: "Go 1.25 + Postgres 17"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Conformance output
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What was hard or unclear in the spec?
