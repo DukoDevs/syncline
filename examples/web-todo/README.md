@@ -17,6 +17,7 @@ Then:
 
 - Add todos, reload: they are still there.
 - Tick **Pretend offline**, or stop the server: changes wait, and sync when it is back.
+- **Sync now** syncs at once. Otherwise the app syncs after each change and every minute.
 - Open a second tab: changes show in both at once.
 - Open the [Expo example](../expo-todo/README.md) too: both sign in as `demo`.
 

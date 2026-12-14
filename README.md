@@ -4,6 +4,8 @@ Offline-first data sync for React Native and the web. It works with any backend,
 
 > **Status: not published yet.** Everything below works and is tested in this repository; the first release, v0.1.0, is being prepared.
 
+![Two browsers with the web example: device A goes offline, keeps adding todos, and syncs them to device B when it is back online](docs/demo.gif)
+
 - A durable outbox: writes made offline are kept on the device and sent when there is a network.
 - Syncs with **any** backend that implements a small, documented HTTP protocol, with a conformance suite to prove it. Or use the included server.
 - Conflicts handled per collection, field by field by default, or by your own rule.

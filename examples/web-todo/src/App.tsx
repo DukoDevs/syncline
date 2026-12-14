@@ -18,6 +18,10 @@ export function App() {
       <p>
         {online ? 'Online' : 'Offline'}
         {pending ? `, ${pending} to sync` : ', all synced'}
+        {' '}
+        <button disabled={offline} onClick={() => void engine.sync()}>
+          Sync now
+        </button>
         <label style={{ float: 'right' }}>
           <input
             type="checkbox"
@@ -37,7 +41,7 @@ export function App() {
           setTitle('');
         }}
       >
-        <input placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: 8 }} />
+        <input placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', padding: 8, boxSizing: 'border-box' }} />
       </form>
       <ul style={{ listStyle: 'none', padding: 0 }}>
         {todos.map((todo) => (

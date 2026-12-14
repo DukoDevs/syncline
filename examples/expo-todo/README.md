@@ -21,6 +21,7 @@ Then:
 - Turn on **Pretend offline**, add or tick some more: they wait ("2 to sync").
 - Turn it off: they sync. Open the [web example](../web-todo/README.md) too; both sign in as `demo` and see the same list.
 - Close the app and open it again: everything is still there, also without the server.
+- Pull the list down to sync at once. Otherwise the app syncs after each change and every minute.
 
 **On a phone** instead of a simulator, set the server's address: `EXPO_PUBLIC_SYNC_URL=http://192.168.1.20:8787/sync npm run ios` (your computer's IP).
 

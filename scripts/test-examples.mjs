@@ -3,85 +3,18 @@
 //   (online write, offline write, back online, reload);
 // - expo-todo: type-check and bundle the JavaScript for iOS and Android (no native build).
 // Usage: npm run build && node scripts/test-examples.mjs [web] [expo]
-import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { openChrome } from './lib/chrome.mjs';
+import { run, serve } from './lib/processes.mjs';
 import { ROOT } from './lib/packages.mjs';
 
 const args = process.argv.slice(2);
 const which = args.length ? args : ['web', 'expo'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const CHROME = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p));
 const SERVER_PORT = 8787;
 const WEB_PORT = 5199;
-const DEBUG_PORT = 9333;
-
-function run(command, argv, cwd) {
-  console.log(`$ ${command} ${argv.join(' ')}`);
-  const r = spawnSync(command, argv, { cwd, stdio: 'inherit', env: { ...process.env, CI: '1' } });
-  if (r.status !== 0) throw new Error(`${command} ${argv.join(' ')} failed`);
-}
-
-/** Start a long-running process and wait until `url` answers. */
-async function serve(command, argv, cwd, url, env = {}) {
-  const child = spawn(command, argv, { cwd, stdio: 'ignore', detached: true, env: { ...process.env, ...env } });
-  for (let i = 0; i < 100; i++) {
-    try {
-      await fetch(url, { method: 'POST' });
-      return () => process.kill(-child.pid, 'SIGKILL');
-    } catch {
-      await sleep(200);
-    }
-  }
-  process.kill(-child.pid, 'SIGKILL');
-  throw new Error(`${url} did not answer`);
-}
-
-/** A page in headless Chrome, driven over the DevTools protocol with Node's own WebSocket. */
-async function openChrome(url) {
-  if (!CHROME) throw new Error('Chrome not found; set CHROME to its path');
-  const profile = mkdtempSync(join(tmpdir(), 'syncline-examples-'));
-  const chrome = spawn(CHROME, ['--headless=new', `--user-data-dir=${profile}`, `--remote-debugging-port=${DEBUG_PORT}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore', detached: true });
-  let ws = null;
-  for (let i = 0; i < 100 && !ws; i++) {
-    try {
-      const page = (await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json()).find((t) => t.type === 'page');
-      if (page) ws = new WebSocket(page.webSocketDebuggerUrl);
-    } catch {
-      await sleep(200);
-    }
-  }
-  if (!ws) throw new Error('could not connect to Chrome');
-  await new Promise((resolve, reject) => ((ws.onopen = resolve), (ws.onerror = reject)));
-  let id = 0;
-  const waiting = new Map();
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    const w = waiting.get(m.id);
-    if (!w) return;
-    waiting.delete(m.id);
-    if (m.error) w.reject(new Error(m.error.message));
-    else w.resolve(m.result);
-  };
-  const send = (method, params = {}) => new Promise((resolve, reject) => (waiting.set(++id, { resolve, reject }), ws.send(JSON.stringify({ id, method, params }))));
-  const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
-    return r.result.value;
-  };
-  await send('Page.navigate', { url });
-  return {
-    evaluate,
-    reload: () => send('Page.reload'),
-    async close() {
-      ws.close();
-      process.kill(-chrome.pid, 'SIGKILL');
-      await sleep(300);
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    },
-  };
-}
 
 async function pullFromServer() {
   const res = await fetch(`http://localhost:${SERVER_PORT}/sync/pull`, {
@@ -102,7 +35,7 @@ async function testWeb() {
     rmSync(join(ROOT, 'examples', 'server', 'sync.db'), { force: true });
     stops.push(await serve('node', ['examples/server/server.mjs'], ROOT, `http://localhost:${SERVER_PORT}/sync/pull`, { PORT: String(SERVER_PORT) }));
     stops.push(await serve('npx', ['vite', 'preview', '--port', String(WEB_PORT), '--strictPort'], dir, `http://localhost:${WEB_PORT}/`));
-    page = await openChrome(`http://localhost:${WEB_PORT}/`);
+    page = await openChrome(`http://localhost:${WEB_PORT}/`, { port: 9333 });
     const text = () => page.evaluate('document.body.innerText');
     const until = async (test, what, ms = 15000) => {
       const end = Date.now() + ms;

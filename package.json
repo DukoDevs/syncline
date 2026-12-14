@@ -28,7 +28,8 @@
     "test:native": "node scripts/test-native.mjs",
     "pack": "node scripts/pack.mjs",
     "example:server": "node examples/server/server.mjs",
-    "test:examples": "node scripts/test-examples.mjs"
+    "test:examples": "node scripts/test-examples.mjs",
+    "demo:gif": "node scripts/demo-gif.mjs"
   },
   "devDependencies": {
     "typescript": "7.0.2"
