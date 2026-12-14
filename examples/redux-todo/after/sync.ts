@@ -1,5 +1,5 @@
-import { createSyncEngine, fetchTransport, memoryStorage } from '@syncline/core';
-import { createSyncRedux } from '@syncline/redux';
+import { createSyncEngine, fetchTransport, memoryStorage } from '@dukodevs/syncline';
+import { createSyncRedux } from '@dukodevs/syncline-redux';
 import type { Todo } from './todosSlice.js';
 
 const engine = createSyncEngine({

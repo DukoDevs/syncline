@@ -1,4 +1,4 @@
-# @syncline/react
+# @dukodevs/syncline-react
 
 React hooks for Syncline (useQuery, useRecord, useSyncStatus) for apps without Redux.
 

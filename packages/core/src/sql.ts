@@ -1,6 +1,6 @@
-// @syncline/core/sql: a storage adapter for any SQLite library (ENGINEERING.md §9.3).
+// @dukodevs/syncline/sql: a storage adapter for any SQLite library (ENGINEERING.md §9.3).
 //
-// It needs three methods from the library (SqlDriver). @syncline/storage-sqlite uses it with the
+// It needs three methods from the library (SqlDriver). @dukodevs/syncline-storage-sqlite uses it with the
 // system's own SQLite, and the docs show it with op-sqlite and expo-sqlite.
 //
 // The SQL runs on SQLite 3.9, which Android 7 has: no UPSERT, RETURNING, window functions or JSON1.

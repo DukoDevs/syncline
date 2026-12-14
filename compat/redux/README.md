@@ -1,6 +1,6 @@
 # Redux compatibility tests
 
-Checks `@syncline/redux` against real Redux Toolkit versions: types, RTK's development checks, and the example app.
+Checks `@dukodevs/syncline-redux` against real Redux Toolkit versions: types, RTK's development checks, and the example app.
 
 | Folder | Versions | Module format |
 |---|---|---|

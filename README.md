@@ -37,11 +37,11 @@ const todos = useSelector(sync.selectors('todos').selectAll);
 
 | Package | For |
 |---|---|
-| [`@syncline/core`](packages/core/README.md) | The engine. Required. |
-| [`@syncline/redux`](packages/redux/README.md) | Redux Toolkit binding |
-| [`@syncline/storage-sqlite`](packages/storage-sqlite/README.md) | Storage on iOS and Android |
-| [`@syncline/storage-indexeddb`](packages/storage-indexeddb/README.md) | Storage in the browser |
-| [`@syncline/server`](packages/server/README.md) | Reference server for Node |
+| [`@dukodevs/syncline`](packages/core/README.md) | The engine. Required. |
+| [`@dukodevs/syncline-redux`](packages/redux/README.md) | Redux Toolkit binding |
+| [`@dukodevs/syncline-storage-sqlite`](packages/storage-sqlite/README.md) | Storage on iOS and Android |
+| [`@dukodevs/syncline-storage-indexeddb`](packages/storage-indexeddb/README.md) | Storage in the browser |
+| [`@dukodevs/syncline-server`](packages/server/README.md) | Reference server for Node |
 
 None has runtime dependencies. The design and plan are in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
@@ -50,7 +50,7 @@ None has runtime dependencies. The design and plan are in [docs/ENGINEERING.md](
 Requires Node 18 or later (22.13 or later for the SQLite server tests).
 
 ```bash
-git clone --recurse-submodules https://github.com/Muneeb912-cmd/syncline.git
+git clone --recurse-submodules https://github.com/DukoDevs/syncline.git
 cd syncline
 npm ci
 npm run verify   # build, test, typecheck, dependency guard, size budgets, API reports

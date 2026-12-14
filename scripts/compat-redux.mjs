@@ -1,4 +1,4 @@
-// Check @syncline/redux against real Redux Toolkit versions, each installed in its own folder
+// Check @dukodevs/syncline-redux against real Redux Toolkit versions, each installed in its own folder
 // under compat/redux/, so the repo itself needs no Redux. Run `npm run build` first.
 // Usage: node scripts/compat-redux.mjs [rtk1|rtk2] [--no-install]
 import { rmSync } from 'node:fs';

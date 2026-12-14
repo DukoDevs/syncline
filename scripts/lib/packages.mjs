@@ -5,6 +5,17 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/** The npm scope every package is published under. */
+export const SCOPE = '@dukodevs';
+
+/** The published name of the package in packages/<dir>: core is the main package, the rest are prefixed. */
+export function packageName(dir) {
+  return dir === 'core' ? `${SCOPE}/syncline` : `${SCOPE}/syncline-${dir}`;
+}
+
+/** Whether `name` is one of ours (a peer that must match the version exactly). */
+export const isOwnPackage = (name) => name === `${SCOPE}/syncline` || name.startsWith(`${SCOPE}/syncline-`);
+
 /** Every workspace package, sorted by folder name. */
 export function listPackages() {
   const base = join(ROOT, 'packages');

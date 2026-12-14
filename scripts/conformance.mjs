@@ -5,7 +5,7 @@
 //        node scripts/conformance.mjs --serve 4000       run the reference server to test against
 // Your server needs the test control endpoint described in spec/vectors/README.md. Every scenario
 // deletes all its data, so never point this at a real database.
-import { httpTarget, runScenario, sqliteStore } from '@syncline/server';
+import { httpTarget, runScenario, sqliteStore } from '@dukodevs/syncline-server';
 import { conformanceServer, openSqlite } from '../test/support/http-server.mjs';
 import { loadScenarios } from '../test/support/vectors.mjs';
 

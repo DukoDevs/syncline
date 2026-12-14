@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryStorage } from '@syncline/core';
+import { memoryStorage } from '@dukodevs/syncline';
 import { byName, storageContract } from '../../../test/support/storage-contract.mjs';
 
 storageContract('memoryStorage', byName(memoryStorage));

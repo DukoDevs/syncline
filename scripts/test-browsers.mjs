@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
-import { createHttpHandler, createSyncServer } from '@syncline/server';
+import { createHttpHandler, createSyncServer } from '@dukodevs/syncline-server';
 import { bearerUser } from '../test/support/http-server.mjs';
 import { ROOT } from './lib/packages.mjs';
 
@@ -79,7 +79,7 @@ function ios(udid) {
 }
 
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.map': 'application/json' };
-const PACKAGES = { '@syncline/core/testing': 'core/dist/esm/testing.js', '@syncline/core': 'core/dist/esm/index.js', '@syncline/storage-indexeddb': 'storage-indexeddb/dist/esm/index.js' };
+const PACKAGES = { '@dukodevs/syncline/testing': 'core/dist/esm/testing.js', '@dukodevs/syncline': 'core/dist/esm/index.js', '@dukodevs/syncline-storage-indexeddb': 'storage-indexeddb/dist/esm/index.js' };
 
 /** Serves the page, the packages and a sync server, and hands posted results to `waitFor`. */
 async function serve() {
@@ -118,7 +118,7 @@ async function serve() {
     if (!TYPES[extname(file)] || !existsSync(file)) return res.writeHead(404).end();
     res.setHeader('content-type', TYPES[extname(file)]);
     // Workers have no import maps, so point package names at the built files here.
-    res.end(readFileSync(file, 'utf8').replace(/(from\s+|import\s+)'(@syncline\/[a-z/-]+)'/g, (_, word, name) => `${word}'/packages/${PACKAGES[name]}'`));
+    res.end(readFileSync(file, 'utf8').replace(/(from\s+|import\s+)'(@dukodevs\/syncline[a-z/-]*)'/g, (_, word, name) => `${word}'/packages/${PACKAGES[name]}'`));
   });
   await new Promise((r) => http.listen(0, '127.0.0.1', r));
   return {

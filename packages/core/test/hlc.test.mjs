@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareHlc, createHlcClock, decodeHlc, encodeHlc } from '@syncline/core';
+import { compareHlc, createHlcClock, decodeHlc, encodeHlc } from '@dukodevs/syncline';
 
 const vectors = JSON.parse(readFileSync(new URL('../../../spec/vectors/hlc.json', import.meta.url), 'utf8'));
 

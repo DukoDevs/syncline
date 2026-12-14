@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { configureStore, createEntityAdapter, createListenerMiddleware, createSlice } from '@reduxjs/toolkit';
-import { createSyncEngine, memoryStorage, type Transport } from '@syncline/core';
-import { createSyncRedux, isSyncChange, isSyncRejected } from '@syncline/redux';
-import { createFetchHandler, createSyncServer } from '@syncline/server';
+import { createSyncEngine, memoryStorage, type Transport } from '@dukodevs/syncline';
+import { createSyncRedux, isSyncChange, isSyncRejected } from '@dukodevs/syncline-redux';
+import { createFetchHandler, createSyncServer } from '@dukodevs/syncline-server';
 import { Provider } from 'react-redux';
 import { renderToString } from 'react-dom/server';
 

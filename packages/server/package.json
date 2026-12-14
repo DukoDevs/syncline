@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/server",
+  "name": "@dukodevs/syncline-server",
   "version": "0.0.0",
   "private": true,
   "description": "Reference sync server and conformance suite for the Syncline protocol, built on Node built-ins.",
@@ -28,13 +28,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Muneeb912-cmd/syncline.git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/server"
   },
-  "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/server#readme",
-  "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
+  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/server#readme",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@syncline/core": "0.0.0"
+    "@dukodevs/syncline": "0.0.0"
   }
 }

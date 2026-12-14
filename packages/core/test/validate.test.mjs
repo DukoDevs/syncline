@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFields, compareVersion, isCollectionName, isVersion, jsonEqual, nextVersion } from '@syncline/core';
+import { checkFields, compareVersion, isCollectionName, isVersion, jsonEqual, nextVersion } from '@dukodevs/syncline';
 
 test('accepts JSON fields', () => {
   assert.equal(checkFields({ a: 1, b: 'x', c: null, d: [1, { e: true }] }), null);

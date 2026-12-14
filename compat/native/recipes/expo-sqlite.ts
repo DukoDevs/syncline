@@ -1,7 +1,7 @@
 // Syncline storage on expo-sqlite (https://docs.expo.dev/versions/latest/sdk/sqlite/). Copy it into
 // your app. It also works in Expo Go.
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
-import { sqlStorage, type SqlStatement } from '@syncline/core/sql';
+import { sqlStorage, type SqlStatement } from '@dukodevs/syncline/sql';
 
 export function expoSqliteStorage(name = 'syncline') {
   let db: SQLiteDatabase;

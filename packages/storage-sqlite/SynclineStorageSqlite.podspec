@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.homepage = package["homepage"]
   s.license = package["license"]
   s.author = "Syncline contributors"
-  s.source = { :git => "https://github.com/Muneeb912-cmd/syncline.git", :tag => "v#{s.version}" }
+  s.source = { :git => "https://github.com/DukoDevs/syncline.git", :tag => "v#{s.version}" }
   s.platforms = { :ios => min_ios_version_supported }
   s.source_files = "ios/**/*.{h,mm}"
   s.library = "sqlite3" # the one in iOS

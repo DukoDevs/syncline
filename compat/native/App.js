@@ -2,10 +2,10 @@
 // what to do and posts the results back.
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, Text } from 'react-native';
-import { createSyncEngine } from '@syncline/core';
-import { storageChecks } from '@syncline/core/testing';
-import { deleteSqliteStorage, sqliteStorage } from '@syncline/storage-sqlite';
-import NativeSqlite from '@syncline/storage-sqlite/src/NativeSynclineSqlite';
+import { createSyncEngine } from '@dukodevs/syncline';
+import { storageChecks } from '@dukodevs/syncline/testing';
+import { deleteSqliteStorage, sqliteStorage } from '@dukodevs/syncline-storage-sqlite';
+import NativeSqlite from '@dukodevs/syncline-storage-sqlite/src/NativeSynclineSqlite';
 import { recipes } from './recipes'; // written by the script
 
 const HOST = 'http://localhost:8099';

@@ -29,7 +29,7 @@ import { checkFields, hasOwn, isCollectionName, isId, jsonEqual } from './valida
 import { compareVersion, isVersion } from './version.js';
 
 export interface CollectionConfig {
-  /** Whether bindings such as @syncline/redux keep this collection in memory. Default true. */
+  /** Whether bindings such as @dukodevs/syncline-redux keep this collection in memory. Default true. */
   mirror?: boolean;
   /** ID for a new record that has none. Default: UUIDv7. Must be unique across all devices. */
   generateId?: () => string;

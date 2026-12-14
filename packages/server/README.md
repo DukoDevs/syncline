@@ -1,4 +1,4 @@
-# @syncline/server
+# @dukodevs/syncline-server
 
 The server side of the Syncline protocol: conflict handling, access rules, storage and HTTP, on Node built-ins with no dependencies.
 
@@ -9,7 +9,7 @@ The server side of the Syncline protocol: conflict handling, access rules, stora
 ```js
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite'; // Node 22.13 or later
-import { createHttpHandler, createSyncServer, sqliteStore } from '@syncline/server';
+import { createHttpHandler, createSyncServer, sqliteStore } from '@dukodevs/syncline-server';
 
 const sync = createSyncServer({
   collections: { todos: {} },

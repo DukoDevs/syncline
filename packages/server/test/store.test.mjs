@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncServer, memoryStore, sqliteStore } from '@syncline/server';
+import { createSyncServer, memoryStore, sqliteStore } from '@dukodevs/syncline-server';
 import { openSqlite } from '../../../test/support/http-server.mjs';
 import { storeContract } from '../../../test/support/store-contract.mjs';
 

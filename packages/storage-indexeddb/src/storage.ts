@@ -1,7 +1,7 @@
 // The storage adapter. One engine transaction is one IndexedDB transaction, which the browser
 // keeps atomic, and keeps apart from those of other tabs.
 
-import { syncError, type ConflictRow, type OpRow, type PageOptions, type RecordRow, type ShadowRow, type StorageAdapter, type StorageTx } from '@syncline/core';
+import { syncError, type ConflictRow, type OpRow, type PageOptions, type RecordRow, type ShadowRow, type StorageAdapter, type StorageTx } from '@dukodevs/syncline';
 import { tabPeers } from './peers.js';
 import { platform, type IdbDatabase, type IdbRequest, type IdbTransaction } from './platform.js';
 

@@ -2,7 +2,7 @@
 // store, and over real HTTP.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { httpTarget, memoryStore, runScenario, sqliteStore } from '@syncline/server';
+import { httpTarget, memoryStore, runScenario, sqliteStore } from '@dukodevs/syncline-server';
 import { conformanceServer, openSqlite } from '../../../test/support/http-server.mjs';
 import { loadScenarios, scenarioServer } from '../../../test/support/vectors.mjs';
 

@@ -1,6 +1,6 @@
 # Native tests
 
-Runs `@syncline/storage-sqlite` in a real React Native app. The script generates the app outside this repo, installs the packages as npm would, makes a release build, runs the shared storage checks on the device, and kills the app while it writes.
+Runs `@dukodevs/syncline-storage-sqlite` in a real React Native app. The script generates the app outside this repo, installs the packages as npm would, makes a release build, runs the shared storage checks on the device, and kills the app while it writes.
 
 ```bash
 npm run build

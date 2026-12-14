@@ -1,7 +1,7 @@
 // Rough scaling measurements, to see how costs grow with data size. Not a pass/fail check:
 // numbers depend on the machine. Run `npm run build` first. Usage: node scripts/bench.mjs
-import { createSyncEngine, memoryStorage } from '@syncline/core';
-import { createSyncServer } from '@syncline/server';
+import { createSyncEngine, memoryStorage } from '@dukodevs/syncline';
+import { createSyncServer } from '@dukodevs/syncline-server';
 import { manualTimers, serverTransport } from '../test/support/harness.mjs';
 
 const ms = async (fn) => {

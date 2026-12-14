@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { uuidv7 } from '@syncline/core';
+import { uuidv7 } from '@dukodevs/syncline';
 
 const bytes = (fill) => () => new Uint8Array(16).fill(fill);
 

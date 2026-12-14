@@ -1,8 +1,8 @@
 // The engine against the reference server, in-process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncEngine, memoryStorage, syncError } from '@syncline/core';
-import { createSyncServer } from '@syncline/server';
+import { createSyncEngine, memoryStorage, syncError } from '@dukodevs/syncline';
+import { createSyncServer } from '@dukodevs/syncline-server';
 import { manualTimers, seededRandom, serverTransport } from './support/harness.mjs';
 
 const T0 = 1_733_900_000_000;

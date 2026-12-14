@@ -1,6 +1,6 @@
-// Runs @syncline/core/testing, the checks every storage adapter must pass, with node:test.
+// Runs @dukodevs/syncline/testing, the checks every storage adapter must pass, with node:test.
 import { test } from 'node:test';
-import { storageChecks } from '@syncline/core/testing';
+import { storageChecks } from '@dukodevs/syncline/testing';
 
 export function storageContract(name, make) {
   for (const check of storageChecks) test(`${name}: ${check.name}`, () => check.run(make));

@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/core",
+  "name": "@dukodevs/syncline",
   "version": "0.0.0",
   "private": true,
   "description": "Sync engine for Syncline: outbox, rebase, HLC clock, conflict policies and the protocol client.",
@@ -50,10 +50,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Muneeb912-cmd/syncline.git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/core#readme",
-  "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
+  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/core#readme",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {}
 }

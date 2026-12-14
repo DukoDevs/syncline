@@ -1,8 +1,8 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { createSyncEngine, fetchTransport, memoryStorage } from '@syncline/core';
-import { createFetchHandler, createHttpHandler, createSyncServer } from '@syncline/server';
+import { createSyncEngine, fetchTransport, memoryStorage } from '@dukodevs/syncline';
+import { createFetchHandler, createHttpHandler, createSyncServer } from '@dukodevs/syncline-server';
 import { bearerUser, listen } from '../../../test/support/http-server.mjs';
 import { manualTimers } from '../../../test/support/harness.mjs';
 

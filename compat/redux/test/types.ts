@@ -1,8 +1,8 @@
 // Compile-time checks: the binding's types work with this version of Redux Toolkit.
 // Nothing here runs; `tsc` fails if a line is wrong, or if a @ts-expect-error is not an error.
 import { configureStore, createEntityAdapter, createListenerMiddleware, createSlice } from '@reduxjs/toolkit';
-import { createSyncEngine, memoryStorage, type SyncRecord, type Transport } from '@syncline/core';
-import { createSyncRedux, isSyncChange, isSyncRejected } from '@syncline/redux';
+import { createSyncEngine, memoryStorage, type SyncRecord, type Transport } from '@dukodevs/syncline';
+import { createSyncRedux, isSyncChange, isSyncRejected } from '@dukodevs/syncline-redux';
 
 interface Todo {
   id: string;

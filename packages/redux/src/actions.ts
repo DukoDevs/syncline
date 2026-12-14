@@ -1,7 +1,7 @@
 // Action shapes and matchers. Every action is a plain, serializable object with
 // `meta.syncline` set to the name of the binding that sent it.
 
-import type { ConflictRow, SyncErrorCode, SyncRecord, SyncStatus, Write } from '@syncline/core';
+import type { ConflictRow, SyncErrorCode, SyncRecord, SyncStatus, Write } from '@dukodevs/syncline';
 
 export interface AnyAction {
   type: string;

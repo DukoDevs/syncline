@@ -1,12 +1,12 @@
 // Prepares a release. It changes files only: commit, tag and push are separate steps (docs/RELEASING.md).
-// - sets one version in every package, in the @syncline/* peer ranges and in each VERSION export;
+// - sets one version in every package, in the peer ranges on our own packages and in each VERSION export;
 // - makes the packages to publish public ("private" removed), except those listed in UNRELEASED;
 // - adds a draft section to CHANGELOG.md from the Conventional Commit subjects since the last tag.
 // Usage: node scripts/release.mjs <version>   (for example 0.1.0 or 0.2.0-next.1)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { listPackages, ROOT } from './lib/packages.mjs';
+import { isOwnPackage, listPackages, ROOT } from './lib/packages.mjs';
 
 /** Packages that are not ready: they stay private. */
 const UNRELEASED = ['react'];
@@ -25,7 +25,7 @@ if (git('status', '--porcelain')) {
 for (const { dir, path, json } of listPackages()) {
   json.version = version;
   for (const field of ['peerDependencies', 'devDependencies']) {
-    for (const name of Object.keys(json[field] ?? {})) if (name.startsWith('@syncline/')) json[field][name] = version;
+    for (const name of Object.keys(json[field] ?? {})) if (isOwnPackage(name)) json[field][name] = version;
   }
   if (UNRELEASED.includes(dir)) json.private = true;
   else delete json.private;

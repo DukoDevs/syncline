@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchTransport, isSyncError } from '@syncline/core';
+import { fetchTransport, isSyncError } from '@dukodevs/syncline';
 
 function fakeFetch(status, body, headers = {}) {
   const calls = [];

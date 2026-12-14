@@ -1,10 +1,10 @@
 {
   "_comment": "Max gzip bytes for each package's ESM build (all .js files, so an upper bound). See ENGINEERING.md G8. null = not measured (Node-only package).",
-  "@syncline/core": 13824,
-  "@syncline/core/sql": 3072,
-  "@syncline/redux": 5120,
-  "@syncline/react": 3072,
-  "@syncline/storage-indexeddb": 6144,
-  "@syncline/storage-sqlite": 6144,
-  "@syncline/server": null
+  "@dukodevs/syncline": 13824,
+  "@dukodevs/syncline/sql": 3072,
+  "@dukodevs/syncline-redux": 5120,
+  "@dukodevs/syncline-react": 3072,
+  "@dukodevs/syncline-storage-indexeddb": 6144,
+  "@dukodevs/syncline-storage-sqlite": 6144,
+  "@dukodevs/syncline-server": null
 }

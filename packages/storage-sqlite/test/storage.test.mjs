@@ -16,10 +16,10 @@ const app = mkdtempSync(join(tmpdir(), 'syncline-rn-'));
 process.on('exit', () => rmSync(app, { recursive: true, force: true }));
 const modules = join(app, 'node_modules');
 const here = join(ROOT, 'packages', 'storage-sqlite');
-const installed = join(modules, '@syncline', 'storage-sqlite');
+const installed = join(modules, '@dukodevs', 'syncline-storage-sqlite');
 mkdirSync(join(modules, 'react-native'), { recursive: true });
 mkdirSync(installed, { recursive: true });
-symlinkSync(join(ROOT, 'packages', 'core'), join(modules, '@syncline', 'core'), 'junction');
+symlinkSync(join(ROOT, 'packages', 'core'), join(modules, '@dukodevs', 'syncline'), 'junction');
 cpSync(join(here, 'dist'), join(installed, 'dist'), { recursive: true });
 cpSync(join(here, 'package.json'), join(installed, 'package.json'));
 writeFileSync(join(modules, 'react-native', 'package.json'), '{ "main": "index.js" }');
@@ -29,7 +29,7 @@ const version = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')).ver
 const load = (n = 0) => import(`${pathToFileURL(join(installed, 'dist', 'esm', 'index.js')).href}?${n}`);
 
 test('without the native module it loads, and open() says what to do', async () => {
-  const cjs = require('@syncline/storage-sqlite');
+  const cjs = require('@dukodevs/syncline-storage-sqlite');
   assert.equal(cjs.VERSION, version);
   await assert.rejects(cjs.sqliteStorage().open(), /Rebuild the app/);
   await assert.rejects(cjs.deleteSqliteStorage(), /Rebuild the app/);

@@ -1,4 +1,4 @@
-// @syncline/core/testing: the checks every storage adapter must pass. No test framework needed, so
+// @dukodevs/syncline/testing: the checks every storage adapter must pass. No test framework needed, so
 // they also run in a browser or on a phone:
 //
 //   for (const check of storageChecks) test(check.name, () => check.run((name) => myStorage(name)));

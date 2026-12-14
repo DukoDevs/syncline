@@ -55,7 +55,7 @@ function createApp() {
   rmSync(packs, { recursive: true, force: true });
   mkdirSync(packs);
   for (const dir of ['core', 'storage-sqlite']) run('npm', ['pack', '--pack-destination', packs], { cwd: join(ROOT, 'packages', dir) });
-  for (const name of ['core', 'storage-sqlite']) rmSync(join(app, 'node_modules', '@syncline', name), { recursive: true, force: true });
+  for (const name of ['syncline', 'syncline-storage-sqlite']) rmSync(join(app, 'node_modules', '@dukodevs', name), { recursive: true, force: true });
   run('npm', ['install', '--no-audit', '--no-fund', '--force', ...readdirSync(packs).map((f) => `./packs/${f}`), ...(withOpSqlite ? [OP_SQLITE] : [])]);
   for (const f of ['App.tsx', 'App.js']) rmSync(join(app, f), { force: true });
   copyFileSync(join(ROOT, 'compat', 'native', 'App.js'), join(app, 'App.js'));

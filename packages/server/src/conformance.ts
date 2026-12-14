@@ -2,7 +2,7 @@
 // is described in spec/vectors/README.md. Works over HTTP with httpTarget(), or in-process with a
 // target of your own.
 
-import { compareVersion } from '@syncline/core';
+import { compareVersion } from '@dukodevs/syncline';
 
 type Json = { [key: string]: unknown };
 

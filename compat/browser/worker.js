@@ -1,6 +1,6 @@
 // One "tab": an engine in its own thread, sharing the database with the others.
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { indexedDBStorage } from '@syncline/storage-indexeddb';
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { indexedDBStorage } from '@dukodevs/syncline-storage-indexeddb';
 
 let engine;
 const shown = new Map();

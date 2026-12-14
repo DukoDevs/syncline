@@ -1,6 +1,6 @@
 # Browser tests
 
-Runs `@syncline/storage-indexeddb` in real browsers: the shared storage checks, four tabs that write and sync at once against a real HTTP server, the fallbacks for old Safari, and killing the browser while it writes.
+Runs `@dukodevs/syncline-storage-indexeddb` in real browsers: the shared storage checks, four tabs that write and sync at once against a real HTTP server, the fallbacks for old Safari, and killing the browser while it writes.
 
 ```bash
 npm run build
