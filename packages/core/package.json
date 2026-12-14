@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Offline-first data sync for React Native and the web: a durable outbox, background sync with any backend, and field-level conflict handling. Zero dependencies.",
   "keywords": [
     "offline-first",
