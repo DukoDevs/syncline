@@ -6,7 +6,7 @@
 // top. Changes from elsewhere update the base. If the write fails, dropping it restores whatever
 // is right by then, not what was there before.
 
-import { jsonEqual, type ConflictRow, type SyncRecord, type SyncStatus, type Write } from '@syncline/core';
+import { jsonEqual, type ConflictRow, type SyncRecord, type SyncStatus, type Write } from '@dukodevs/syncline';
 import type { AnyAction, ChangedAction, ConflictAction, HydratedAction, SettledAction, StatusAction, WriteAction } from './actions.js';
 
 /** The same shape as RTK's createEntityAdapter state. */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyOp, compact } from '@syncline/core';
+import { applyOp, compact } from '@dukodevs/syncline';
 
 const vectors = JSON.parse(readFileSync(new URL('../../../spec/vectors/compaction.json', import.meta.url), 'utf8'));
 

@@ -15,8 +15,8 @@ import {
   isId,
   isVersion,
   jsonEqual,
-} from '@syncline/core';
-import type { Change, ConflictPolicy, Fields, Op, PushResult, PushStatus, RecordState } from '@syncline/core';
+} from '@dukodevs/syncline';
+import type { Change, ConflictPolicy, Fields, Op, PushResult, PushStatus, RecordState } from '@dukodevs/syncline';
 import { memoryStore, type ClientRow, type ServerMeta, type ServerStore, type ServerStoreTx, type StoredRecord } from './store.js';
 
 type Awaitable<T> = T | Promise<T>;

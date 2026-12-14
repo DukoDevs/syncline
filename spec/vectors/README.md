@@ -60,4 +60,4 @@ Scenarios need a fresh server and control of its clock, so a server under test m
 | `POST {url}/conformance/advance-time` | `{ "ms": 60000 }` | Move the server's clock forward |
 | `POST {url}/conformance/prune-tombstones` | `{}` | Remove expired tombstones now |
 
-Each answers with any 2xx status. Sync requests arrive with `Authorization: Bearer <user>`, where the token is the scenario's user name. From code, `runScenario` and `httpTarget` in `@syncline/server` do the same with other headers or without HTTP.
+Each answers with any 2xx status. Sync requests arrive with `Authorization: Bearer <user>`, where the token is the scenario's user name. From code, `runScenario` and `httpTarget` in `@dukodevs/syncline-server` do the same with other headers or without HTTP.

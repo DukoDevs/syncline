@@ -3,7 +3,7 @@
 // The protocol logic lives in server.ts and talks only to this interface, so the same server runs
 // on memory, SQLite (sqlite.ts) or any database someone writes a store for.
 
-import type { Fields } from '@syncline/core';
+import type { Fields } from '@dukodevs/syncline';
 
 /** A record as the server stores it. */
 export interface StoredRecord {

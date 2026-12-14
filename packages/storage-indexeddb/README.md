@@ -1,12 +1,12 @@
-# @syncline/storage-indexeddb
+# @dukodevs/syncline-storage-indexeddb
 
 Keeps Syncline data in the browser, on IndexedDB. No dependencies, 2.5 KB.
 
 > Not published yet. See the [engineering plan](../../docs/ENGINEERING.md) for the design and roadmap.
 
 ```ts
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { indexedDBStorage } from '@syncline/storage-indexeddb';
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { indexedDBStorage } from '@dukodevs/syncline-storage-indexeddb';
 
 const engine = createSyncEngine({
   storage: indexedDBStorage({ name: `app-${userId}` }), // one database per user

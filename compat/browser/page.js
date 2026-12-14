@@ -1,7 +1,7 @@
 // Runs in a real browser. scripts/test-browsers.mjs serves it and collects the results.
-import { jsonEqual } from '@syncline/core';
-import { storageChecks } from '@syncline/core/testing';
-import { indexedDBStorage } from '@syncline/storage-indexeddb';
+import { jsonEqual } from '@dukodevs/syncline';
+import { storageChecks } from '@dukodevs/syncline/testing';
+import { indexedDBStorage } from '@dukodevs/syncline-storage-indexeddb';
 
 const params = new URLSearchParams(location.search);
 // `run` tells the test which page load a message comes from: a browser may also reopen old tabs.

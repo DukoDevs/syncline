@@ -2,7 +2,7 @@
 // with Node's built-in `node:sqlite` and with any driver that has the same three methods, such as
 // better-sqlite3, and the package keeps working on Node versions without `node:sqlite`.
 
-import type { Fields } from '@syncline/core';
+import type { Fields } from '@dukodevs/syncline';
 import { createQueue, type ClientRow, type ServerStore, type ServerStoreTx, type StoredRecord } from './store.js';
 
 export interface SqliteStatement {

@@ -1,6 +1,6 @@
 // Syncline storage on op-sqlite (https://github.com/OP-Engineering/op-sqlite). Copy it into your app.
 import { open, type DB } from '@op-engineering/op-sqlite';
-import { sqlStorage, type SqlStatement } from '@syncline/core/sql';
+import { sqlStorage, type SqlStatement } from '@dukodevs/syncline/sql';
 
 export function opSqliteStorage(name = 'syncline') {
   let db: DB;

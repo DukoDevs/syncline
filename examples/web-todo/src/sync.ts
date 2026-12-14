@@ -1,6 +1,6 @@
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { createSyncRedux } from '@syncline/redux';
-import { indexedDBStorage } from '@syncline/storage-indexeddb';
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { createSyncRedux } from '@dukodevs/syncline-redux';
+import { indexedDBStorage } from '@dukodevs/syncline-storage-indexeddb';
 
 export interface Todo {
   id: string;

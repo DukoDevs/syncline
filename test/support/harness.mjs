@@ -1,5 +1,5 @@
 // Test helpers: connect engines to an in-process server, with a JSON round trip like a real wire.
-import { syncError } from '@syncline/core';
+import { syncError } from '@dukodevs/syncline';
 
 /** A transport that calls `server` directly. `ctx` identifies the user. */
 export function serverTransport(server, ctx = { userId: 'user-1' }) {

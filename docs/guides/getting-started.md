@@ -9,14 +9,14 @@ You need Node 22.13 or later (for the server's SQLite) and an app with Redux Too
 Syncline talks to any backend that follows [the protocol](../../spec/PROTOCOL.md). The quickest one is the reference server:
 
 ```bash
-npm install @syncline/server
+npm install @dukodevs/syncline-server
 ```
 
 ```js
 // server.mjs
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { createHttpHandler, createSyncServer, sqliteStore } from '@syncline/server';
+import { createHttpHandler, createSyncServer, sqliteStore } from '@dukodevs/syncline-server';
 
 const sync = createSyncServer({
   collections: { todos: {} },
@@ -48,7 +48,7 @@ Already have a backend? Read the [backend guide](backend.md) instead.
 React Native (0.76 or later, New Architecture):
 
 ```bash
-npm install @syncline/core @syncline/redux @syncline/storage-sqlite
+npm install @dukodevs/syncline @dukodevs/syncline-redux @dukodevs/syncline-storage-sqlite
 cd ios && pod install
 ```
 
@@ -57,16 +57,16 @@ Rebuild the app after installing: the storage includes native code. In Expo, use
 Web:
 
 ```bash
-npm install @syncline/core @syncline/redux @syncline/storage-indexeddb
+npm install @dukodevs/syncline @dukodevs/syncline-redux @dukodevs/syncline-storage-indexeddb
 ```
 
 ## 3. Create the engine
 
 ```ts
 // sync.ts
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { createSyncRedux } from '@syncline/redux';
-import { sqliteStorage } from '@syncline/storage-sqlite'; // web: indexedDBStorage from @syncline/storage-indexeddb
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { createSyncRedux } from '@dukodevs/syncline-redux';
+import { sqliteStorage } from '@dukodevs/syncline-storage-sqlite'; // web: indexedDBStorage from @dukodevs/syncline-storage-indexeddb
 
 export interface Todo {
   id: string;
@@ -167,4 +167,4 @@ Stop the server (or turn on airplane mode), add some todos, and reload or restar
 - [Conflicts](conflicts.md): what happens when two devices change the same record.
 - [Migrations](migrations.md): changing the shape of your data later.
 - [Backend guide](backend.md): real sign-in, access rules, or your own server.
-- [`@syncline/redux`](../../packages/redux/README.md) for everything the binding can do.
+- [`@dukodevs/syncline-redux`](../../packages/redux/README.md) for everything the binding can do.

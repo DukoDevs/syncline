@@ -1,6 +1,6 @@
 // The reference server on node:http, for tests, the simulator and the conformance command.
 import { createServer } from 'node:http';
-import { createHttpHandler } from '@syncline/server';
+import { createHttpHandler } from '@dukodevs/syncline-server';
 import { scenarioServer } from './vectors.mjs';
 
 /** The DatabaseSync class, or null on a Node version without node:sqlite. */

@@ -1,7 +1,7 @@
 // Random bytes for IDs. Order of preference (ENGINEERING.md §10.2):
 // 1. the `random` option passed by the host (a native module, or a seeded source in tests)
 // 2. crypto.getRandomValues, when the platform has it (browsers, Node, not Hermes)
-// 3. the storage adapter's source, if it has one (@syncline/storage-sqlite asks the system)
+// 3. the storage adapter's source, if it has one (@dukodevs/syncline-storage-sqlite asks the system)
 // 4. a Math.random fallback. IDs need to be unique, not secret, so this is safe; we warn once.
 
 import { platform, type Logger } from './platform.js';

@@ -1,7 +1,7 @@
 // Loads the conformance scenarios in spec/vectors/server/, and runs them in-process.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createSyncServer } from '@syncline/server';
+import { createSyncServer } from '@dukodevs/syncline-server';
 import { ROOT } from '../../scripts/lib/packages.mjs';
 
 export function loadScenarios() {

@@ -4,9 +4,9 @@ Packages are published to npm by the [release workflow](../.github/workflows/rel
 
 ## One-time setup
 
-1. **The npm scope.** Create the free npm organization `syncline` (npmjs.com → Add organization). If the name is taken, the packages need other names (ENGINEERING.md §17, Q1).
+1. **The npm scope.** The packages are published under the npm organization `dukodevs` ([ADR 0025](adr/0025-package-names-under-dukodevs.md)).
 2. **Two-factor authentication** on the npm account, for writes.
-3. **A token for the workflow.** On npmjs.com create a granular access token that can publish the `@syncline` packages, with an expiry. In GitHub: Settings → Environments → new environment `npm`, add it as the secret `NPM_TOKEN`, and add yourself as a required reviewer, so every publish waits for your approval.
+3. **A token for the workflow.** On npmjs.com create a granular access token with read and write access to the `@dukodevs` scope, and an expiry. In GitHub, the `npm` environment of `DukoDevs/syncline` holds it as the secret `NPM_TOKEN` and names a required reviewer, so every publish waits for approval.
 4. After the first release, you can switch each package to npm's trusted publishing (no token) and delete the secret.
 
 ## Each release

@@ -2,8 +2,8 @@
 // are the narrow ones it rarely hits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncEngine, memoryStorage } from '@syncline/core';
-import { createSyncServer } from '@syncline/server';
+import { createSyncEngine, memoryStorage } from '@dukodevs/syncline';
+import { createSyncServer } from '@dukodevs/syncline-server';
 import { seededRandom, serverTransport } from './support/harness.mjs';
 
 const settle = async () => {

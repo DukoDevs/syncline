@@ -3,7 +3,7 @@
 // package must share. Usage: node scripts/check-packages.mjs
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, listPackages, report } from './lib/packages.mjs';
+import { ROOT, isOwnPackage, listPackages, packageName, report } from './lib/packages.mjs';
 
 const failures = [];
 const fail = (msg) => failures.push(msg);
@@ -30,7 +30,7 @@ const entry = (file) => ({
 
 for (const { dir, path, json: p } of listPackages()) {
   const at = `packages/${dir}`;
-  const name = `@syncline/${dir}`;
+  const name = packageName(dir);
 
   // The core rule: no runtime dependencies of any kind.
   if (!p.dependencies || typeof p.dependencies !== 'object') fail(`${at}: must declare "dependencies": {}`);
@@ -41,7 +41,7 @@ for (const { dir, path, json: p } of listPackages()) {
 
   // Other Syncline packages are peers on the exact same version, so apps get one copy of each.
   for (const [peer, range] of Object.entries(p.peerDependencies || {})) {
-    if (peer.startsWith('@syncline/') && range !== p.version) fail(`${at}: peer "${peer}" must be "${p.version}", got "${range}"`);
+    if (isOwnPackage(peer) && range !== p.version) fail(`${at}: peer "${peer}" must be "${p.version}", got "${range}"`);
   }
   for (const peer of Object.keys(p.peerDependenciesMeta || {})) {
     if (!(p.peerDependencies || {})[peer]) fail(`${at}: peerDependenciesMeta lists "${peer}", which is not a peer dependency`);

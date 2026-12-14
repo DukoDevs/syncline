@@ -22,7 +22,7 @@ ADR 0017 chose a reducer, a middleware and plain actions. Building them raised q
 
 Other changes:
 - The draft's `durability: 'await'` is now `optimistic: false`, and `syncline/mutate` is `syncline/write`.
-- The size budget of `@syncline/redux` goes from 4 KB to 5 KB gzip, measured before minifying. The first number was a guess from before the design; the code is 4.4 KB.
+- The size budget of `@dukodevs/syncline-redux` goes from 4 KB to 5 KB gzip, measured before minifying. The first number was a guess from before the design; the code is 4.4 KB.
 - The engine gains `createId(collection)`, so a new record can be shown before it is stored.
 
 ## Consequences

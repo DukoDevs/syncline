@@ -1,7 +1,7 @@
 // Server hooks: partitions, access, custom conflicts, backend writes and failures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncServer, memoryStore } from '@syncline/server';
+import { createSyncServer, memoryStore } from '@dukodevs/syncline-server';
 
 const T0 = 1_733_900_000_000;
 const u = (userId) => ({ userId });

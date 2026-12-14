@@ -8,7 +8,7 @@
 
 | Question | Options | Chosen | Why |
 |---|---|---|---|
-| Where the SQL lives | (a) In the native module. (b) **In TypeScript, as `@syncline/core/sql`, over a driver with three methods.** | (b) | Written and tested once for iOS, Android and Node. op-sqlite and expo-sqlite need about 20 lines. |
+| Where the SQL lives | (a) In the native module. (b) **In TypeScript, as `@dukodevs/syncline/sql`, over a driver with three methods.** | (b) | Written and tested once for iOS, Android and Node. op-sqlite and expo-sqlite need about 20 lines. |
 | What crosses into native code | (a) One call per operation. (b) **Writes wait and go with the next read or the commit.** | (b) | A page of 1,000 pulled records is stored with a handful of calls. |
 | Types across the bridge | (a) Mixed values. (b) **Text only.** | (b) | No differences between platforms and libraries in how numbers and nulls convert. |
 | Order of ids | (a) SQLite's order. (b) **Ids written so that SQLite's order is JavaScript's.** | (b) | All adapters page in the same order, and any string is a valid id. Ordinary ids are stored as they are. |
@@ -20,11 +20,11 @@
 | MMKV recipe | (a) Offer it. (b) **Drop it.** | (b) | It cannot write several keys at once or not at all, which the engine needs to survive a crash. |
 | Testing IndexedDB | (a) A fake in Node. (b) **Real browsers.** | (b) | A fake only repeats our own assumptions. |
 
-The checks every adapter must pass are published as `@syncline/core/testing`. They need no test framework, so they also run in a browser or on a phone.
+The checks every adapter must pass are published as `@dukodevs/syncline/testing`. They need no test framework, so they also run in a browser or on a phone.
 
 ## Consequences
 
-- `@syncline/core` has two extra entry points. Each also has a folder with a `package.json`, because React Native before 0.79 ignores `exports`.
+- `@dukodevs/syncline` has two extra entry points. Each also has a folder with a `package.json`, because React Native before 0.79 ignores `exports`.
 - An engine transaction may only wait for its own storage calls: IndexedDB commits a transaction that sits idle.
 - On React Native, one engine per database. A second `open()` is an error.
 - A write costs a disk flush: 1.5 to 6 ms in simulators. Use `batch()` for many.

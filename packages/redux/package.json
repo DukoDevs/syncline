@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/redux",
+  "name": "@dukodevs/syncline-redux",
   "version": "0.0.0",
   "private": true,
   "description": "Redux Toolkit binding for Syncline: reducer, middleware, action creators, selectors and matchers.",
@@ -28,15 +28,15 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Muneeb912-cmd/syncline.git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/redux"
   },
-  "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/redux#readme",
-  "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
+  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/redux#readme",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
     "@reduxjs/toolkit": ">=1.9.0",
-    "@syncline/core": "0.0.0",
+    "@dukodevs/syncline": "0.0.0",
     "redux": ">=4.0.0"
   },
   "peerDependenciesMeta": {

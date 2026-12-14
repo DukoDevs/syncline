@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/storage-indexeddb",
+  "name": "@dukodevs/syncline-storage-indexeddb",
   "version": "0.0.0",
   "private": true,
   "description": "IndexedDB storage adapter for Syncline, safe to use from several tabs.",
@@ -28,13 +28,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Muneeb912-cmd/syncline.git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/storage-indexeddb"
   },
-  "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/storage-indexeddb#readme",
-  "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
+  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/storage-indexeddb#readme",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@syncline/core": "0.0.0"
+    "@dukodevs/syncline": "0.0.0"
   }
 }

@@ -5,7 +5,7 @@
 //          [--sqlite]  keep server data in SQLite (needs node:sqlite)
 import { connectHttp, openSqlite } from '../test/support/http-server.mjs';
 import { runSeed } from '../test/support/sim.mjs';
-import { sqliteStore } from '@syncline/server';
+import { sqliteStore } from '@dukodevs/syncline-server';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {

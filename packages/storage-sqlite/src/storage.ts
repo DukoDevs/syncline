@@ -1,8 +1,8 @@
 // SQLite storage for React Native, on the SQLite that iOS and Android ship. The tables and queries
-// are in @syncline/core/sql; this file connects them to the native module.
+// are in @dukodevs/syncline/sql; this file connects them to the native module.
 
-import type { StorageAdapter } from '@syncline/core';
-import { sqlStorage } from '@syncline/core/sql';
+import type { StorageAdapter } from '@dukodevs/syncline';
+import { sqlStorage } from '@dukodevs/syncline/sql';
 import NativeModule, { type Spec } from './NativeSynclineSqlite.js';
 
 export interface SqliteStorageOptions {
@@ -13,7 +13,7 @@ export interface SqliteStorageOptions {
 function native(): Spec {
   if (!NativeModule) {
     throw new Error(
-      'syncline: the native part of @syncline/storage-sqlite is missing. Rebuild the app after installing it (iOS: run `pod install` first). It needs the New Architecture, and does not work in Expo Go: use a development build.',
+      'syncline: the native part of @dukodevs/syncline-storage-sqlite is missing. Rebuild the app after installing it (iOS: run `pod install` first). It needs the New Architecture, and does not work in Expo Go: use a development build.',
     );
   }
   return NativeModule;

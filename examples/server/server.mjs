@@ -6,7 +6,7 @@
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { createHttpHandler, createSyncServer, sqliteStore } from '@syncline/server';
+import { createHttpHandler, createSyncServer, sqliteStore } from '@dukodevs/syncline-server';
 
 const port = Number(process.env.PORT ?? 8787);
 const file = fileURLToPath(new URL('./sync.db', import.meta.url));

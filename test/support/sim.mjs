@@ -19,8 +19,8 @@
 //    server (or was legitimately cancelled before it was ever sent; see checkDurability).
 // 4. Every tab's `changed` events add up to what storage holds.
 
-import { createSyncEngine, jsonEqual, memoryStorage, syncError } from '@syncline/core';
-import { createSyncServer } from '@syncline/server';
+import { createSyncEngine, jsonEqual, memoryStorage, syncError } from '@dukodevs/syncline';
+import { createSyncServer } from '@dukodevs/syncline-server';
 
 const T0 = 1_733_900_000_000;
 const SECOND = 1000;
@@ -322,7 +322,7 @@ export async function runSeed(seed, options = {}) {
       for (const r of e.upserted) mirror.set(r.id, r);
       for (const id of e.removed) mirror.delete(id);
     });
-    // Load after subscribing, like @syncline/redux: what changed meanwhile is newer than the page.
+    // Load after subscribing, like @dukodevs/syncline-redux: what changed meanwhile is newer than the page.
     for (const collection of ['items', 'notes']) {
       const newer = new Set();
       const off = engine.on('changed', (e) => e.collection === collection && [...e.upserted.map((r) => r.id), ...e.removed].forEach((id) => newer.add(id)));

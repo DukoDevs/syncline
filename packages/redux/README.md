@@ -1,4 +1,4 @@
-# @syncline/redux
+# @dukodevs/syncline-redux
 
 Offline-first data in your Redux store. Works with Redux Toolkit 1.9 and 2.x (Redux 4 and 5), and adds no dependencies.
 
@@ -8,9 +8,9 @@ Offline-first data in your Redux store. Works with Redux Toolkit 1.9 and 2.x (Re
 
 ```ts
 import { configureStore } from '@reduxjs/toolkit';
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { createSyncRedux } from '@syncline/redux';
-import { sqliteStorage } from '@syncline/storage-sqlite'; // web: indexedDBStorage from @syncline/storage-indexeddb
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { createSyncRedux } from '@dukodevs/syncline-redux';
+import { sqliteStorage } from '@dukodevs/syncline-storage-sqlite'; // web: indexedDBStorage from @dukodevs/syncline-storage-indexeddb
 
 const engine = createSyncEngine({
   storage: sqliteStorage(),

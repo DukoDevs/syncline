@@ -2,7 +2,7 @@
 // 10,000 seeds (npm run simulate -- --seeds 10000). Set SYNCLINE_SIM_SEEDS to change the count.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryStore, sqliteStore } from '@syncline/server';
+import { memoryStore, sqliteStore } from '@dukodevs/syncline-server';
 import { connectHttp, openSqlite } from './support/http-server.mjs';
 import { runSeed } from './support/sim.mjs';
 

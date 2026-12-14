@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSyncEngine, jsonEqual, memoryStorage } from '@syncline/core';
-import { createSyncRedux, isSyncChange, isSyncConflict, isSyncHydrated, isSyncRejected, isSyncWriteFailed } from '@syncline/redux';
-import { createSyncServer } from '@syncline/server';
+import { createSyncEngine, jsonEqual, memoryStorage } from '@dukodevs/syncline';
+import { createSyncRedux, isSyncChange, isSyncConflict, isSyncHydrated, isSyncRejected, isSyncWriteFailed } from '@dukodevs/syncline-redux';
+import { createSyncServer } from '@dukodevs/syncline-server';
 import { manualTimers, seededRandom, serverTransport } from '../../../test/support/harness.mjs';
 import { createStore } from '../../../test/support/mini-redux.mjs';
 

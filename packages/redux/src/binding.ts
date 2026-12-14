@@ -1,7 +1,7 @@
 // Connects a sync engine to a Redux store: a reducer, a middleware, action creators and selectors.
 // Nothing here imports Redux at run time, so one build works with Redux 4 and 5 (ADR 0017).
 
-import { isSyncError, type ChangeEvent, type ConflictRow, type SyncEngine, type SyncRecord, type SyncStatus, type Write } from '@syncline/core';
+import { isSyncError, type ChangeEvent, type ConflictRow, type SyncEngine, type SyncRecord, type SyncStatus, type Write } from '@dukodevs/syncline';
 import type { Middleware } from 'redux';
 import type { AnyAction, WriteAction } from './actions.js';
 import { createReducer, type Compare, type EntityState, type SynclineState } from './reducer.js';

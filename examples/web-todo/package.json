@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",
-    "@syncline/core": "file:../../.packs/syncline-core.tgz",
-    "@syncline/redux": "file:../../.packs/syncline-redux.tgz",
-    "@syncline/storage-indexeddb": "file:../../.packs/syncline-storage-indexeddb.tgz",
+    "@dukodevs/syncline": "file:../../.packs/syncline-core.tgz",
+    "@dukodevs/syncline-redux": "file:../../.packs/syncline-redux.tgz",
+    "@dukodevs/syncline-storage-indexeddb": "file:../../.packs/syncline-storage-indexeddb.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1"

@@ -128,12 +128,12 @@ What no existing option combines:
 
 | Package | Purpose | Runtime deps | Peer deps (optional) |
 |---|---|---|---|
-| `@syncline/core` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport | none | none |
-| `@syncline/redux` | Reducer, middleware, action creators, selectors, matchers for Redux Toolkit | none | `@reduxjs/toolkit` ≥1.9 **or** `redux` ≥4 (types only) |
-| `@syncline/react` | `useQuery`, `useRecord`, `useSyncStatus` for apps without Redux | none | `react` ≥18 |
-| `@syncline/storage-indexeddb` | Web storage on IndexedDB, shared safely by several tabs | none | none |
-| `@syncline/storage-sqlite` | React Native Turbo Module using the **operating system's own SQLite** (iOS `libsqlite3`, Android `android.database.sqlite`) | none | `react-native` (New Architecture) |
-| `@syncline/server` | Reference server and conformance suite on `node:http` and `node:sqlite` | none | none |
+| `@dukodevs/syncline` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport | none | none |
+| `@dukodevs/syncline-redux` | Reducer, middleware, action creators, selectors, matchers for Redux Toolkit | none | `@reduxjs/toolkit` ≥1.9 **or** `redux` ≥4 (types only) |
+| `@dukodevs/syncline-react` | `useQuery`, `useRecord`, `useSyncStatus` for apps without Redux | none | `react` ≥18 |
+| `@dukodevs/syncline-storage-indexeddb` | Web storage on IndexedDB, shared safely by several tabs | none | none |
+| `@dukodevs/syncline-storage-sqlite` | React Native Turbo Module using the **operating system's own SQLite** (iOS `libsqlite3`, Android `android.database.sqlite`) | none | `react-native` (New Architecture) |
+| `@dukodevs/syncline-server` | Reference server and conformance suite on `node:http` and `node:sqlite` | none | none |
 
 There are **"bring your own storage" recipes** for [`op-sqlite`](../compat/native/recipes/op-sqlite.ts) and [`expo-sqlite`](../compat/native/recipes/expo-sqlite.ts): about 20 lines that users copy into their app. We never depend on those libraries.
 
@@ -147,7 +147,7 @@ flowchart TB
     MW -- "syncline/changed" --> RS[(Redux store<br/>syncline slice)]
     RS -- useSelector --> UI
   end
-  subgraph Core["@syncline/core"]
+  subgraph Core["@dukodevs/syncline"]
     direction LR
     ENG[Engine] --> OB[(Outbox)]
     ENG --> RB[Rebase +<br/>conflict policies]
@@ -229,7 +229,7 @@ Each row has a full record in [`docs/adr/`](adr/README.md): D*n* is ADR *n*. A c
 - Each client's **highest processed `seq`**, for at least the retention window since its last push. This replaces a table of every processed op ID: because `seq` only increases, one number per client is enough to detect duplicates.
 - Which user each `clientId` belongs to.
 
-The reference server (`@syncline/server`) implements all of this on a pluggable `ServerStore`, with in-memory and SQLite stores included, and adapters for Node and Fetch web servers. `npm run conformance -- --url <server>` runs the vectors against any backend.
+The reference server (`@dukodevs/syncline-server`) implements all of this on a pluggable `ServerStore`, with in-memory and SQLite stores included, and adapters for Node and Fetch web servers. `npm run conformance -- --url <server>` runs the vectors against any backend.
 
 ## 8. Redux Toolkit integration
 
@@ -338,16 +338,16 @@ interface StorageTx {
 
 Reads that grow with the data come in batches and pages (ADR 0021). Writes are one row at a time, and the SQL adapter sends them to the native module together. `transaction` may only wait for the methods of `tx`, and what it commits must survive a power cut.
 
-The checks every adapter must pass are published as `@syncline/core/testing`. They run in any test framework, in a browser or on a phone.
+The checks every adapter must pass are published as `@dukodevs/syncline/testing`. They run in any test framework, in a browser or on a phone.
 
 ### 9.2 Adapters
 
 | Adapter | Platform | Built on | Notes |
 |---|---|---|---|
 | `memoryStorage` | Any | JS Maps | Tests, SSR, prototyping |
-| `@syncline/storage-indexeddb` | Web, Electron | IndexedDB | Any number of tabs, with no leader (ADR 0023). Uses Web Locks and `BroadcastChannel` where they exist, and is correct without them. A full disk is the error `STORAGE_FULL`. |
-| `@syncline/core/sql` | Any SQLite | A driver with `open`, `run` and `close` | The tables, queries and migrations. Rows are stored as JSON text. |
-| `@syncline/storage-sqlite` | iOS, Android | `@syncline/core/sql` on the system's SQLite, through a Turbo Module | WAL mode, every commit flushed to disk. Not in device backups. One engine per database. |
+| `@dukodevs/syncline-storage-indexeddb` | Web, Electron | IndexedDB | Any number of tabs, with no leader (ADR 0023). Uses Web Locks and `BroadcastChannel` where they exist, and is correct without them. A full disk is the error `STORAGE_FULL`. |
+| `@dukodevs/syncline/sql` | Any SQLite | A driver with `open`, `run` and `close` | The tables, queries and migrations. Rows are stored as JSON text. |
+| `@dukodevs/syncline-storage-sqlite` | iOS, Android | `@dukodevs/syncline/sql` on the system's SQLite, through a Turbo Module | WAL mode, every commit flushed to disk. Not in device backups. One engine per database. |
 | Recipes | RN | op-sqlite, expo-sqlite | Copy-paste drivers. op-sqlite is tested on a device, expo-sqlite only type-checked. No MMKV: it has no transactions (ADR 0024). |
 
 ### 9.3 SQLite compatibility rules (legacy Android)
@@ -369,11 +369,11 @@ Android ships the SQLite version of each OS release, and RN's minimum Android (A
 | Platform | Minimum | Why |
 |---|---|---|
 | JS engine | ES2019 syntax: Hermes, JavaScriptCore (iOS 15+), Chrome 80+, Safari 14+, Firefox 78+, Node 18+ | No transpile-time polyfills needed |
-| React Native (JS core, `@syncline/redux`, `@syncline/react`) | 0.70+ with any storage adapter | Pure JS. Works on old and new architecture. |
-| React Native (`@syncline/storage-sqlite`) | 0.76+ New Architecture | D12 |
+| React Native (JS core, `@dukodevs/syncline-redux`, `@dukodevs/syncline-react`) | 0.70+ with any storage adapter | Pure JS. Works on old and new architecture. |
+| React Native (`@dukodevs/syncline-storage-sqlite`) | 0.76+ New Architecture | D12 |
 | iOS / Android (native adapter) | Same as RN's own minimums (iOS 15.1, Android API 24) | Follow RN, never stricter |
 | Redux | `redux` 4.x / 5.x, `@reduxjs/toolkit` 1.9 / 2.x | No runtime import (D17) |
-| React | 18+ for `@syncline/react` (uses `useSyncExternalStore`) | Older React can use the Redux binding |
+| React | 18+ for `@dukodevs/syncline-react` (uses `useSyncExternalStore`) | Older React can use the Redux binding |
 | Node (server and tooling) | 18+ for core. The reference server needs a Node version with a stable `node:sqlite` (see §17). | — |
 
 ### 10.2 Rules that keep old runtimes working
@@ -404,7 +404,7 @@ Android ships the SQLite version of each OS release, and RN's minimum Android (A
 
 | Area | Seam | Notes |
 |---|---|---|
-| Storage on the device | `StorageAdapter`, or `SqlDriver` for a SQLite library | Check it with `@syncline/core/testing` |
+| Storage on the device | `StorageAdapter`, or `SqlDriver` for a SQLite library | Check it with `@dukodevs/syncline/testing` |
 | Database on the server | `ServerStore` | `memoryStore`, `sqliteStore`, or your own. Contract tests in `test/support/store-contract.mjs` |
 | Backend | The protocol itself | Any language. Check it with `npm run conformance` |
 | Transport | `Transport` (`push`, `pull`) | `fetchTransport` is the default, with custom headers and `fetch` |
@@ -493,7 +493,7 @@ All tests run with **`node:test`** and **`node:assert`**, so no test framework i
 |---|---|---|
 | Unit | HLC, UUIDv7, backoff, compaction, conflict policies, reducers | Pure function tests |
 | Protocol vectors | Request/response pairs in `spec/vectors/*.json` | Run against both the client and the reference server |
-| Storage conformance | Every adapter | `@syncline/core/testing`. Memory and SQL in Node, IndexedDB in real browsers (`npm run test:browsers`), native SQLite in a real app (`npm run test:native`). |
+| Storage conformance | Every adapter | `@dukodevs/syncline/testing`. Memory and SQL in Node, IndexedDB in real browsers (`npm run test:browsers`), native SQLite in a real app (`npm run test:native`). |
 | **Deterministic simulation** | N clients, 1 server, a simulated network with drops, duplicates, delays and reorders, simulated crashes and clock skew | Seeded PRNG drives the whole schedule. Checks that all clients converge to the server state, no acknowledged write is lost, and the outbox is empty at quiescence. 10,000 seeds in CI nightly, 500 per PR. A failing seed reproduces exactly. |
 | Crash injection | Failures at any SQL statement, and killing the browser or app while it writes | Checks that a transaction is either whole or absent, and that every acknowledged one is there |
 | Redux integration | Real `configureStore` with RTK 1.9 and 2.x, Redux 4 and 5, types included | `npm run compat:redux`. Each version is installed in its own folder under `compat/redux/`, so the repo's only dev dependency stays TypeScript. |
@@ -578,11 +578,11 @@ Each phase has an **exit test**: it is not done until that test passes.
 |---|---|---|---|
 | **0** | Foundations | Repo, playbook submodule, this document, `AGENTS.md`, CI skeleton, dependency guard, workspace layout, ADRs for D1 to D19 | CI green on an empty workspace. This document is reviewed. |
 | **1** | Protocol and core engine | `spec/PROTOCOL.md` plus vectors. Core: HLC, UUIDv7, outbox, rebase, compaction, conflict policies, scheduler, memory storage, fetch transport, event API. Deterministic simulator. | 10,000 simulation seeds converge with no lost writes. Core under 12 KB gzip. |
-| **2** | Reference server and conformance | `@syncline/server` on `node:http` + `node:sqlite`. Push, pull, tombstones, idempotency, LWW-field, reset, upgrade. Conformance runner usable against any URL. | The simulator runs against the real HTTP server. The conformance suite passes. |
+| **2** | Reference server and conformance | `@dukodevs/syncline-server` on `node:http` + `node:sqlite`. Push, pull, tombstones, idempotency, LWW-field, reset, upgrade. Conformance runner usable against any URL. | The simulator runs against the real HTTP server. The conformance suite passes. |
 | **3** | Redux Toolkit binding | Reducer, middleware, actions, selectors, `isSyncChange` and other matchers, status selector, `mirror` option | Example: an existing RTK todo app gains offline support in fewer than 30 changed lines. Redux and RTK version matrix green. |
 | **4** | Persistent storage | IndexedDB adapter that several tabs can share. SQLite Turbo Module (iOS and Android) with WAL and migrations. Storage conformance suite. BYO adapter recipes. | Conformance passes on web, iOS simulator and Android API 24 + latest. Crash-injection suite passes. |
 | **5** | Example apps, docs, v0.1.0 | Expo example (offline todo app with RTK), web example, README, guides (Getting started, Backend guide, Conflicts, Migrations), demo GIF | A fresh developer follows the docs to a working offline app in under 30 minutes. `v0.1.0` published with provenance. Announced. |
-| **6** | Adoption features | `@syncline/react` hooks, RTK Query bridge, poke channel (SSE/WebSocket), `scopes` (partial sync), DevTools event panel | Feedback from at least 3 outside users has been handled. |
+| **6** | Adoption features | `@dukodevs/syncline-react` hooks, RTK Query bridge, poke channel (SSE/WebSocket), `scopes` (partial sync), DevTools event panel | Feedback from at least 3 outside users has been handled. |
 | **7** | 1.0 and beyond | Encryption wrapper, attachments queue, background sync runners, CRDT field plugin, server SDK guide for other languages | API frozen. LTS policy in effect. |
 
 ### 16.1 Order inside Phase 1 (first working slice)
@@ -602,10 +602,10 @@ Each phase has an **exit test**: it is not done until that test passes.
 
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | npm scope: is `@syncline` free to register as an org? If not, fall back to `syncline-*` unscoped names. | Phase 0, before the first publish |
+| Q1 | npm scope. **Answered:** published by the DukoDevs organization as `@dukodevs/syncline` and `@dukodevs/syncline-*`, from `github.com/DukoDevs/syncline` ([ADR 0025](adr/0025-package-names-under-dukodevs.md)). | Phase 5 |
 | Q2 | Is `node:sqlite` stable enough in the active Node LTS for the reference server? If not, the server ships with a pluggable store and uses the in-memory store for tests. | Phase 2 |
 | Q3 | Default `lww-field` vs `server-order`: run the Phase 1 simulator on both and confirm the field-level HLC metadata cost on the server is acceptable. | Phase 1 |
-| Q4 | Should `@syncline/storage-sqlite` also expose a raw SQL API for app queries, or stay sync-only? **Answered: sync-only** (ADR 0024). | Phase 4 |
+| Q4 | Should `@dukodevs/syncline-storage-sqlite` also expose a raw SQL API for app queries, or stay sync-only? **Answered: sync-only** (ADR 0024). | Phase 4 |
 | Q5 | Expo config plugin needed for the native module, or does autolinking cover it? **Answered: autolinking is enough.** Expo SDK 58 linked it in the Expo example with no plugin. | Phase 5 |
 
 ---

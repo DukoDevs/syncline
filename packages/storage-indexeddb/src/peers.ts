@@ -2,7 +2,7 @@
 // engine checks shared state inside its transactions. Messages make other tabs show a change at
 // once, and the lock keeps them from all sending the same requests.
 
-import type { StoragePeers } from '@syncline/core';
+import type { StoragePeers } from '@dukodevs/syncline';
 import { platform } from './platform.js';
 
 export function tabPeers(name: string): StoragePeers {

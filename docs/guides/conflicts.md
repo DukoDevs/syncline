@@ -72,4 +72,4 @@ Different from a conflict: the server refused the change because of a rule, such
 engine.on('rejected', ({ op, code, message }) => showToast(message));
 ```
 
-In Redux, match it with `isSyncRejected` from `@syncline/redux`.
+In Redux, match it with `isSyncRejected` from `@dukodevs/syncline-redux`.

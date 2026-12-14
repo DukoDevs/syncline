@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/react",
+  "name": "@dukodevs/syncline-react",
   "version": "0.0.0",
   "private": true,
   "description": "React hooks for Syncline (useQuery, useRecord, useSyncStatus) for apps without Redux.",
@@ -28,11 +28,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Muneeb912-cmd/syncline.git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
     "directory": "packages/react"
   },
-  "homepage": "https://github.com/Muneeb912-cmd/syncline/tree/main/packages/react#readme",
-  "bugs": "https://github.com/Muneeb912-cmd/syncline/issues",
+  "homepage": "https://github.com/DukoDevs/syncline/tree/main/packages/react#readme",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
     "react": ">=18.0.0"

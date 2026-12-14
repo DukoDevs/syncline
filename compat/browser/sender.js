@@ -1,5 +1,5 @@
 // In an iframe: another window of the same site.
-import { indexedDBStorage } from '@syncline/storage-indexeddb';
+import { indexedDBStorage } from '@dukodevs/syncline-storage-indexeddb';
 
 globalThis.BroadcastChannel = undefined;
 const { peers } = indexedDBStorage({ name: 'messages' });

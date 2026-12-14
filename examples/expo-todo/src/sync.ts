@@ -1,6 +1,6 @@
-import { createSyncEngine, fetchTransport } from '@syncline/core';
-import { createSyncRedux } from '@syncline/redux';
-import { sqliteStorage } from '@syncline/storage-sqlite';
+import { createSyncEngine, fetchTransport } from '@dukodevs/syncline';
+import { createSyncRedux } from '@dukodevs/syncline-redux';
+import { sqliteStorage } from '@dukodevs/syncline-storage-sqlite';
 import { Platform } from 'react-native';
 
 export interface Todo {

@@ -3,7 +3,7 @@ Set `REPORTS_ROOT = ~/reports` (keep records out of this public repository; see 
 
 ## Project-Specific Rules
 - Read `docs/ENGINEERING.md` before any design or code change. Decisions there (§6) are binding until superseded by an ADR in `docs/adr/`.
-- **No runtime dependencies.** Every published package keeps `"dependencies": {}`. Redux, RTK, React and React Native are peer dependencies (Redux and RTK optional); other `@syncline/*` packages are exact-version peers. Import Redux/RTK as types only (`import type`). `npm run check:packages` enforces this.
+- **No runtime dependencies.** Every published package keeps `"dependencies": {}`. Redux, RTK, React and React Native are peer dependencies (Redux and RTK optional); our other packages (`@dukodevs/syncline`, `@dukodevs/syncline-*`) are exact-version peers. Import Redux/RTK as types only (`import type`). `npm run check:packages` enforces this.
 - Output targets ES2019. No unguarded use of `structuredClone`, `crypto.randomUUID`, `crypto.getRandomValues`, `AbortSignal.timeout`, `Array.prototype.at`, `Object.hasOwn`, `BroadcastChannel`, `navigator.locks`.
 - SQL in the native adapter must run on SQLite 3.9 (Android API 24): no UPSERT, `RETURNING`, window functions or JSON1.
 - Changes to the protocol, storage schema or conflict semantics are tier **L**: they need an ADR, spec and vector updates, and a simulation run.
@@ -18,9 +18,9 @@ Set `REPORTS_ROOT = ~/reports` (keep records out of this public repository; see 
   - `npm run simulate -- --seeds 2000 --http --sqlite`: the same over a real HTTP server and SQLite (Node 22.13+). Run it after changing the server or a store.
   - `npm run conformance`: run the protocol scenarios over HTTP, against the reference server or `-- --url <server>`.
   - `npm run bench`: how costs grow with data size. Run it after changing the engine or a store.
-  - `npm run compat:redux`: check the Redux binding against real RTK 1.9 and 2.x, installed in isolated folders. Run it after changing `@syncline/redux`.
-  - `npm run test:browsers -- chrome firefox ios`: IndexedDB in real browsers, with several tabs and killed processes. Run it after changing `@syncline/storage-indexeddb` or how engines share data.
-  - `npm run test:native -- ios` (or `android`): the native SQLite module in a generated React Native app. Needs Xcode or a running emulator. Run it after changing `@syncline/storage-sqlite` or `@syncline/core/sql`.
+  - `npm run compat:redux`: check the Redux binding against real RTK 1.9 and 2.x, installed in isolated folders. Run it after changing `@dukodevs/syncline-redux`.
+  - `npm run test:browsers -- chrome firefox ios`: IndexedDB in real browsers, with several tabs and killed processes. Run it after changing `@dukodevs/syncline-storage-indexeddb` or how engines share data.
+  - `npm run test:native -- ios` (or `android`): the native SQLite module in a generated React Native app. Needs Xcode or a running emulator. Run it after changing `@dukodevs/syncline-storage-sqlite` or `@dukodevs/syncline/sql`.
   - `npm run test:examples`: install the examples from packed packages and check them (the web one in headless Chrome against the example server). Run it after changing a public API or the examples.
   - `npm run pack`: pack every package into `.packs/`, as npm would publish it. The examples install from there.
   - `npm run demo:gif`: record `docs/demo.gif` from the web example in two headless Chromes. Run it after a visible change to the web example.

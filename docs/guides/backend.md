@@ -4,10 +4,10 @@ The client syncs with any server that implements two endpoints, `POST /push` and
 
 ## Option 1: the reference server
 
-`@syncline/server` implements the protocol on Node's built-ins, with no dependencies. You give it your sign-in check and your rules; it handles conflicts, versions, deletes and paging.
+`@dukodevs/syncline-server` implements the protocol on Node's built-ins, with no dependencies. You give it your sign-in check and your rules; it handles conflicts, versions, deletes and paging.
 
 ```js
-import { createHttpHandler, createSyncServer, sqliteStore } from '@syncline/server';
+import { createHttpHandler, createSyncServer, sqliteStore } from '@dukodevs/syncline-server';
 
 const sync = createSyncServer({
   collections: {
@@ -59,7 +59,7 @@ Implement the two endpoints in any language. The protocol document says what eac
 Then prove it: the conformance suite runs every scenario in [spec/vectors](../../spec/vectors/README.md) against your server over HTTP.
 
 ```bash
-git clone https://github.com/Muneeb912-cmd/syncline && cd syncline && npm ci && npm run build
+git clone https://github.com/DukoDevs/syncline && cd syncline && npm ci && npm run build
 npm run conformance -- --url http://localhost:3000/sync
 ```
 
