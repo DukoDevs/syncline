@@ -11,6 +11,7 @@ on:
       - 'examples/expo-todo/**'
       - 'starter/**'
       - 'scripts/test-native.mjs'
+      - 'scripts/test-starter-device.mjs'
       - '.github/workflows/native.yml'
   schedule:
     - cron: '41 4 * * *'

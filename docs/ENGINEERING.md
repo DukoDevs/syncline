@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| **Status** | v0.1.0 released on 2026-12-14. Next: Phase 6 (adoption). |
+| **Status** | Phases 0 to 5 done. Released 0.1.0, 0.1.1 and 0.1.2 on 2026-12-14, published from CI with npm trusted publishing. A starter app for iOS and Android is in `starter/`. Next: Phase 6 (adoption). |
 | **Document owner** | Project maintainer |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Applies to** | `syncline` monorepo, all packages |
 | **Process** | Follows [`.playbook/AGENTS.md`](../.playbook/AGENTS.md). Decisions are logged in §6 and later in `docs/adr/`. |
 
@@ -463,8 +463,8 @@ Rules that protect future work:
 | R8 | Op depends on a rejected op (child of a rejected parent) | Orphaned data | Low to medium | The server rejects with `DEPENDENCY`. The client rolls back. Docs recommend validating foreign keys on the server. |
 | R9 | Two tabs or two engine instances sync at once | Double pushes, cursor races | Medium (web) | Shared state is checked inside each transaction, so any tab may sync (ADR 0023). On React Native, a second engine on a database is refused. |
 | R10 | Huge first sync | Slow first launch, memory spikes | Medium | Pagination, progress events, collections with `mirror: false`, optional `scopes`. |
-| R11 | Redux store bloated by large collections | Memory and slow selectors | Medium | `mirror: false` plus `engine.query()` or hooks that read from storage on demand. |
-| R12 | Auth expires mid-sync | Repeated 401 loops | High | Pause on 401 or 403, emit an event, resume on `setAuth()`. No retry storm. |
+| R11 | Redux store bloated by large collections | Memory and slow selectors | Medium | `mirror: false` plus `engine.list()` (paged) or hooks that read from storage on demand. |
+| R12 | Auth expires mid-sync | Repeated 401 loops | High | `getHeaders()` is read on every request. On 401 or 403 the engine pauses and emits an event; the app refreshes its token and calls `resume()`. No retry storm. |
 | R13 | New app version changes the schema while old versions are still in use | Data loss or crashes | High over time | Unknown fields kept (§10.3). Server accepts N-1. `UPGRADE_REQUIRED` stops sync but keeps local writes. |
 | R14 | OS SQLite differences across Android versions | Crashes on old devices | Medium | SQL subset (§9.3), tests on the oldest emulator. |
 | R15 | Web storage quota or eviction | Data loss on web | Medium | Call `navigator.storage.persist()` when available, handle `QuotaExceededError`, document the limits. |
@@ -478,9 +478,9 @@ Rules that protect future work:
 
 - **The client is untrusted.** The server authenticates every request and authorizes every op against the record and the user. The reference server shows this pattern clearly, and the conformance suite includes "wrong user" cases.
 - **Tenant boundaries** are enforced on pull (scoping) and push (ownership checks). This is the server's job. The spec says so in bold.
-- **Local data is not encrypted by default.** We document that clearly, and provide the `encrypted()` storage wrapper hook. Apps that handle sensitive data must turn it on and keep keys in the platform keystore.
+- **Local data is not encrypted by default.** We document that clearly. An `encrypted()` storage wrapper is planned (Phase 7); until then, apps that handle sensitive data should use an encrypted SQLite build through `@dukodevs/syncline/sql` and keep keys in the platform keystore.
 - **No secrets in storage meta.** Auth headers come from `getHeaders()` at request time and are never persisted by Syncline.
-- **Logging is silent by default.** The logger interface never receives record payloads unless `debugPayloads: true` is set.
+- **Logging is silent by default.** The logger interface never receives record payloads.
 - **Logout:** `engine.wipe()` deletes all local data, outbox and meta in one call. Docs warn that this drops unsynced changes and show how to check `pending` first.
 
 ---
@@ -531,19 +531,22 @@ syncline/
 │   ├── core/  redux/  react/
 │   ├── storage-indexeddb/  storage-sqlite/
 │   └── server/
+├── starter/                 # a ready-to-copy app for iOS and Android, and its server
+│   ├── app/                 # Expo + RTK: tasks, notes with conflicts, a sync screen, a self-test
+│   └── server/              # per-user data, validation, development routes
 ├── examples/
 │   ├── expo-todo/           # RN + RTK, offline todo list
 │   ├── web-todo/            # Vite + React + RTK, IndexedDB
 │   ├── redux-todo/          # an RTK app before and after adding sync
 │   └── server/              # the sync server both apps use
-└── scripts/                 # size check, API report, release, dependency guard
+└── scripts/                 # size check, API report, release, dependency guard, docs site, device tests
 ```
 
 ### 15.3 Git and releases
 
 - Trunk-based: short-lived branches `feat/…`, `fix/…`, `docs/…` merged to `main` by PR. Squash merge with a Conventional Commit title.
 - `main` is protected: changes arrive by pull request, CI must pass, and force pushes and deletion are blocked. While there is one maintainer the review is the self-review checklist; a second maintainer's approval becomes required once there is one.
-- Releases: `scripts/release.mjs` sets the version everywhere and drafts `CHANGELOG.md` from Conventional Commits; the tag is pushed by hand after the release PR is merged. A GitHub Actions workflow publishes to npm with `--provenance` on tag push. Pre-releases use the `next` dist-tag. Steps in [RELEASING.md](RELEASING.md).
+- Releases: `scripts/release.mjs` sets the version everywhere and drafts `CHANGELOG.md` from Conventional Commits; the tag is pushed by hand after the release PR is merged. A GitHub Actions workflow publishes to npm with `--provenance` on tag push, after a maintainer approves, through npm trusted publishing: no publishing token exists. Pre-releases use the `next` dist-tag. After a release is on npm, `scripts/bump-starter.mjs` moves the starter to it. Steps in [RELEASING.md](RELEASING.md).
 - Until 1.0, minor versions may break the API, with migration notes in the changelog. The **protocol** is frozen at v1 from the first public release.
 
 ### 15.4 CI (GitHub Actions)
@@ -554,8 +557,8 @@ syncline/
 | `compat` | Every PR | Node 18 / 20 / 22 / 24 matrix, Redux and RTK version matrix |
 | `simulate` | Nightly | 10,000 simulation seeds, plus 2,000 over HTTP and SQLite |
 | `browsers` | Every PR | IndexedDB in Chrome and Firefox |
-| `native` | PRs touching storage, plus nightly | iOS simulator, Android emulators with API 24 and 36, and native builds of the Expo example |
-| `examples` | Every PR | The web example in Chrome against the example server; the Expo example type-checked and bundled |
+| `native` | PRs touching storage, the examples or the starter, plus nightly | iOS simulator, Android emulators with API 24 and 36, native builds of the Expo example and the starter, and the starter's self-test on an iOS simulator and an Android emulator |
+| `examples` | Every PR | The web example in Chrome against the example server; the Expo example type-checked and bundled; the starter installed from npm, type-checked, bundled, and its self-test run against the starter server |
 | `release` | A `v*` tag | `verify`, then publish to npm with provenance after a maintainer approves (docs/RELEASING.md) |
 | `pages` | Push to `main` | Build the documentation site from the Markdown (`npm run docs`) and deploy it to GitHub Pages |
 
