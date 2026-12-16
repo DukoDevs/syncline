@@ -128,6 +128,36 @@ test("a fast clock in one partition does not let another user's older edit win (
   assert.equal((await b.get('notes', 'n1')).text, 'newer, from b');
 });
 
+test('a data migration keeps edits the old app version made offline (docs/guides/migrations.md §3)', async () => {
+  const refuseDone = (op) => (op.fields && 'done' in op.fields ? 'done was replaced by status' : null);
+  const asPatch = (t) => ({ kind: 'patch', collection: 'todos', id: t.id, fields: { status: t.done ? 'done' : 'open' } });
+  const asPut = ({ done, ...t }) => ({ kind: 'put', collection: 'todos', record: { ...t, status: done ? 'done' : 'open' } });
+
+  async function update({ validate, rewrite, syncFirst }) {
+    const { make, server } = setup(validate ? { validate } : {});
+    await server.write([{ kind: 'put', collection: 'todos', id: 't1', fields: { title: 'milk', done: false } }]);
+    const storage = memoryStorage();
+    const v1 = await opened(make({ storage }));
+    await v1.sync();
+    await v1.patch('todos', 't1', { done: true }); // offline, in the old shape
+    const v2 = await opened(make({ storage, schemaVersion: 2 }));
+    if (syncFirst) await v2.sync();
+    await v2.batch((await v2.getAll('todos')).filter((t) => 'done' in t).map(rewrite));
+    await v2.sync();
+    const other = await opened(make());
+    await other.sync();
+    return (await other.get('todos', 't1')).status;
+  }
+
+  // A server that still accepts the old field: a patch works, in either order.
+  assert.equal(await update({ rewrite: asPatch }), 'done');
+  assert.equal(await update({ rewrite: asPatch, syncFirst: true }), 'done');
+  // A server that refuses it: a put without the old field, before the first sync.
+  assert.equal(await update({ validate: refuseDone, rewrite: asPut }), 'done');
+  // What the guide warns about: a patch carries the waiting change's old field along, and both are refused.
+  assert.equal(await update({ validate: refuseDone, rewrite: asPatch }), undefined);
+});
+
 test('a rejected write is rolled back and reported', async () => {
   const { make } = setup({ validate: (op) => (String(op.fields.title ?? '').length > 5 ? 'title is too long' : null) });
   const a = await opened(make());
