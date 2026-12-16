@@ -94,12 +94,13 @@
     },
     {
       "name": "a clock ahead within the allowed drift is trusted",
-      "description": "",
+      "description": "A server may allow some drift (spec \u00a73.3). Within it, A's timestamp is used as sent, so A's write still wins over B's write a minute later.",
       "config": {
         "collections": {
           "todos": {}
         },
-        "now": 1733900000000
+        "now": 1733900000000,
+        "maxClockDriftMs": 3600000
       },
       "steps": [
         {
@@ -174,6 +175,249 @@
                   "status": "merged",
                   "fields": {
                     "a": "A"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "by default, any clock ahead is re-stamped",
+      "description": "The default drift is 0 (spec \u00a73.3). A's clock is 30 minutes ahead, so A's write gets the server's time, and B's write a minute later wins.",
+      "config": {
+        "collections": {
+          "todos": {}
+        },
+        "now": 1733900000000
+      },
+      "steps": [
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "A",
+              "ops": [
+                {
+                  "opId": "A-1",
+                  "clientId": "A",
+                  "seq": 1,
+                  "baseVersion": null,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "put",
+                  "fields": {
+                    "a": "A"
+                  },
+                  "hlc": "001733901800000:00000:A"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "A-1",
+                  "status": "applied"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "advanceTime": 60000
+        },
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "B",
+              "ops": [
+                {
+                  "opId": "B-1",
+                  "clientId": "B",
+                  "seq": 1,
+                  "baseVersion": null,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "patch",
+                  "fields": {
+                    "a": "B"
+                  },
+                  "hlc": "001733900060000:00000:B"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "B-1",
+                  "status": "applied",
+                  "fields": {
+                    "a": "B"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a fast clock does not move other users' clocks",
+      "description": "Issue #16. User u2's device is 50 minutes fast. User u1's device A then pulls and stamps a write with the serverHlc it was given. Ten minutes later u1's device B writes the same field by its correct clock, and B's newer write must win. If the server had received u2's timestamp, serverHlc would be 50 minutes ahead and A's older write would win.",
+      "config": {
+        "collections": {
+          "todos": {}
+        },
+        "now": 1733900000000,
+        "access": "per-user"
+      },
+      "steps": [
+        {
+          "push": {
+            "user": "u2",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "X",
+              "ops": [
+                {
+                  "opId": "X-1",
+                  "clientId": "X",
+                  "seq": 1,
+                  "baseVersion": null,
+                  "collection": "todos",
+                  "recordId": "x1",
+                  "kind": "put",
+                  "fields": {
+                    "a": "X"
+                  },
+                  "hlc": "001733903000000:00000:X"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "X-1",
+                  "status": "applied"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "advanceTime": 60000
+        },
+        {
+          "pull": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "A",
+              "cursor": null,
+              "limit": 1000
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "changes": [],
+              "serverHlc": {
+                "$capture": "h"
+              }
+            }
+          }
+        },
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "A",
+              "ops": [
+                {
+                  "opId": "A-1",
+                  "clientId": "A",
+                  "seq": 1,
+                  "baseVersion": null,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "put",
+                  "fields": {
+                    "a": "A"
+                  },
+                  "hlc": {
+                    "$ref": "h"
+                  }
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "A-1",
+                  "status": "applied"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "advanceTime": 600000
+        },
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "B",
+              "ops": [
+                {
+                  "opId": "B-1",
+                  "clientId": "B",
+                  "seq": 1,
+                  "baseVersion": null,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "patch",
+                  "fields": {
+                    "a": "B"
+                  },
+                  "hlc": "001733900660000:00000:B"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "B-1",
+                  "status": "applied",
+                  "fields": {
+                    "a": "B"
                   }
                 }
               ]

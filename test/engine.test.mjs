@@ -85,6 +85,49 @@ test('two clients converge, keeping edits to different fields', async () => {
   assert.equal(typeof a.status().lastSyncedAt, 'number');
 });
 
+test("a fast clock in one partition does not let another user's older edit win (issue #16)", async () => {
+  const MIN = 60_000;
+  const { clock, server } = setup({ partitions: { of: (ctx) => ctx.userId, readable: (ctx) => [ctx.userId] } });
+  let seed = 100;
+  const device = (userId, skew) =>
+    opened(
+      createSyncEngine({
+        storage: memoryStorage(),
+        transport: serverTransport(server, { userId }),
+        collections: { notes: {} },
+        schemaVersion: 1,
+        wallClock: () => clock.now + skew,
+        random: seededRandom(seed++),
+        timers: manualTimers,
+      }),
+    );
+  const fast = await device('x', 50 * MIN); // user x, clock 50 minutes fast
+  const a = await device('y', 0); // user y, online
+  const b = await device('y', 0); // user y, about to go offline
+
+  await a.put('notes', { id: 'n1', text: 'start' });
+  await a.sync();
+  await b.sync();
+
+  clock.now += MIN;
+  await fast.put('notes', { id: 'x1', text: 'hello' });
+  await fast.sync();
+  clock.now += MIN;
+  await a.sync(); // pulls nothing of x's, but is handed the server's clock
+
+  clock.now += MIN;
+  await a.patch('notes', 'n1', { text: 'older, from a' });
+  await a.sync();
+  clock.now += 10 * MIN;
+  await b.patch('notes', 'n1', { text: 'newer, from b' }); // made offline, after a's edit
+  clock.now += MIN;
+  await b.sync();
+  await a.sync();
+
+  assert.equal((await a.get('notes', 'n1')).text, 'newer, from b');
+  assert.equal((await b.get('notes', 'n1')).text, 'newer, from b');
+});
+
 test('a rejected write is rolled back and reported', async () => {
   const { make } = setup({ validate: (op) => (String(op.fields.title ?? '').length > 5 ? 'title is too long' : null) });
   const a = await opened(make());

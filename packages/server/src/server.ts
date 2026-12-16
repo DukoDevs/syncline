@@ -84,7 +84,12 @@ export interface SyncServerOptions<Ctx extends RequestContext = RequestContext> 
   onError?: (err: unknown) => void;
   /** Wall clock in milliseconds. Default Date.now. */
   now?: () => number;
-  /** Default 1 hour (spec §3.3). */
+  /**
+   * How far ahead of the server's clock a client's timestamp may be and still be used as sent.
+   * Default 0: a timestamp from the future gets the server's own time instead (spec §3.3). Larger
+   * values let one fast device move the clock that every response hands to every client, across
+   * partitions, so its users' recent edits can beat newer offline ones (ADR 0026).
+   */
   maxClockDriftMs?: number;
   /** Default 30 days (spec §8). */
   tombstoneRetentionMs?: number;
@@ -196,7 +201,7 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
   const store = options.store ?? memoryStore();
   const now = options.now ?? (() => Date.now());
   const onError = options.onError ?? ((err: unknown) => (globalThis as { console?: { error(...args: unknown[]): void } }).console?.error('syncline server:', err));
-  const maxDrift = options.maxClockDriftMs ?? 60 * 60 * 1000;
+  const maxDrift = options.maxClockDriftMs ?? 0;
   const retention = options.tombstoneRetentionMs ?? 30 * 24 * 60 * 60 * 1000;
   const minSchemaVersion = options.minSchemaVersion ?? 1;
   const collections = new Map<string, CollectionConfig<Ctx>>();
@@ -206,7 +211,11 @@ export function createSyncServer<Ctx extends RequestContext = RequestContext>(op
   }
   const clock = createHlcClock({ node: 'server', wallClock: now });
 
-  /** The timestamp the server uses for an op: its own, if the client's clock is too far ahead. */
+  /**
+   * The timestamp the server uses for an op: its own, if the client's clock is ahead of the
+   * server's by more than maxDrift. Only timestamps it keeps are received, so with the default of 0
+   * the server's clock never runs ahead of its own wall clock because of a client.
+   */
   function effectiveHlc(hlc: string): string {
     const h = decodeHlc(hlc);
     if (!h || h.physical > now() + maxDrift) return clock.now();
