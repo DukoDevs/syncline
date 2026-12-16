@@ -588,7 +588,7 @@
     },
     {
       "name": "policies are per collection",
-      "description": "",
+      "description": "The server's clock is 10 s after these writes, as when devices sync after writing offline, so their timestamps are used as sent (spec \u00a73.3).",
       "config": {
         "collections": {
           "lww": {},
@@ -596,7 +596,7 @@
             "conflict": "server-order"
           }
         },
-        "now": 1733900000000
+        "now": 1733900010000
       },
       "steps": [
         {

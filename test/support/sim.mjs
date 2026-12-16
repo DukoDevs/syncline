@@ -155,6 +155,10 @@ export async function runSeed(seed, options = {}) {
     log(`${user} can now read ${Array.from(set).sort().join(', ') || 'nothing'}`);
   }
 
+  // Most seeds use the server's default drift of 0; some allow a client clock to be up to 10
+  // minutes ahead (spec §3.3). Its own stream, so the other choices of a seed stay as they were.
+  const drift = prng(seed ^ 0x6f4a7c15).chance(1 / 3) ? { maxClockDriftMs: 10 * MINUTE } : {};
+
   // In a third of the seeds, some clients have two tabs. Also its own random source.
   const tabRng = prng(seed ^ 0x2c1b3c6d);
   const tabbed = tabRng.chance(1 / 3);
@@ -170,7 +174,7 @@ export async function runSeed(seed, options = {}) {
     collections: { items: { conflict: custom ? resolver : policy }, notes: {} },
     now: () => world.time,
     tombstoneRetentionMs: 2 * MINUTE,
-    maxClockDriftMs: 10 * MINUTE,
+    ...drift,
   });
 
   const network = options.connect ? await options.connect(server) : { call: (method, request, ctx) => server[method](request, ctx), close: async () => {} };

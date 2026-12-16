@@ -4,12 +4,12 @@
   "scenarios": [
     {
       "name": "newer field wins regardless of arrival order",
-      "description": "B's write is older (smaller HLC) but arrives later, so A's value stays. Answers merged.",
+      "description": "B's write is older (smaller HLC) but arrives later, so A's value stays. Answers merged. The server's clock is 10 s after these writes, as when devices sync after writing offline, so their timestamps are used as sent (spec \u00a73.3).",
       "config": {
         "collections": {
           "todos": {}
         },
-        "now": 1733900000000
+        "now": 1733900010000
       },
       "steps": [
         {
@@ -254,12 +254,12 @@
     },
     {
       "name": "a put removes a field only if its write is newer",
-      "description": "An older put cannot remove a field written later.",
+      "description": "An older put cannot remove a field written later. The server's clock is 10 s after these writes, as when devices sync after writing offline, so their timestamps are used as sent (spec \u00a73.3).",
       "config": {
         "collections": {
           "todos": {}
         },
-        "now": 1733900000000
+        "now": 1733900010000
       },
       "steps": [
         {

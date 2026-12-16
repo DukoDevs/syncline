@@ -6,7 +6,7 @@
 |---|---|
 | **Status** | Phases 0 to 5 done. Released 0.1.0, 0.1.1 and 0.1.2 on 2026-12-14, published from CI with npm trusted publishing. A starter app for iOS and Android is in `starter/`. Next: Phase 6 (adoption). |
 | **Document owner** | Project maintainer |
-| **Last updated** | 2026-12-15 |
+| **Last updated** | 2026-12-16 |
 | **Applies to** | `syncline` monorepo, all packages |
 | **Process** | Follows [`.playbook/AGENTS.md`](../.playbook/AGENTS.md). Decisions are logged in §6 and later in `docs/adr/`. |
 
@@ -214,7 +214,7 @@ Each row has a full record in [`docs/adr/`](adr/README.md): D*n* is ADR *n*. A c
 | Topic | In short | Spec |
 |---|---|---|
 | Endpoints | `POST {base}/push` and `POST {base}/pull`, JSON in and out | §1 |
-| Clock | Hybrid Logical Clock, encoded so string order is time order. The server re-stamps clients more than 1 h ahead. | §3 |
+| Clock | Hybrid Logical Clock, encoded so string order is time order. The server re-stamps any client timestamp ahead of its own clock, so no client can move it forward ([ADR 0026](adr/0026-server-clock-is-authoritative.md)). | §3 |
 | Operations | `put` (replace), `patch` (set fields), `delete`. `seq` strictly increases per client, gaps allowed, because pending ops may be compacted before they are sent. | §4 |
 | Push | Up to 500 ops. Per-op answers: `applied`, `merged`, `duplicate`, `conflict`, `rejected`. Anything at or below a client's highest processed `seq` is a duplicate. | §5 |
 | Conflicts | Per collection: `lww-field` (default), `server-order`, `server-wins`, `client-wins`, `manual`. Delete wins over a patch. | §6 |
@@ -456,7 +456,7 @@ Rules that protect future work:
 | R1 | App killed during a write | Lost or half-written data | High on mobile | One transaction for data, shadow and outbox. The promise resolves only after commit. Crash-injection tests (§14). |
 | R2 | App killed during pull | Cursor ahead of applied data, or the reverse | High | Page and cursor committed in the same transaction. Pages are idempotent to re-apply. |
 | R3 | Same op pushed twice (timeout, then retry) | Duplicate records or double increments | High | The server treats any op at or below a client's highest processed `seq` as a duplicate. Ops describe final values, not increments. Counters use a future CRDT field. |
-| R4 | Device clock wrong by hours or days | Wrong conflict winner | Medium | HLC. The server re-stamps an op whose HLC is more than 1 h ahead of its own clock, and clients merge the server's HLC from every response, so a clock that is behind catches up. Pull cursors never use time. |
+| R4 | Device clock wrong by hours or days | Wrong conflict winner | Medium | HLC. The server re-stamps an op whose HLC is ahead of its own clock, so a fast device cannot move other devices' clocks ([ADR 0026](adr/0026-server-clock-is-authoritative.md)), and clients merge the server's HLC from every response, so a clock that is behind catches up. Pull cursors never use time. |
 | R5 | Device offline longer than tombstone retention | Deleted records come back | Low to medium | `RESET_REQUIRED`, full resync and outbox rebase (spec §7.3, §8). |
 | R6 | Outbox grows without limit (weeks offline) | Slow startup, slow push | Medium | Compaction: consecutive patches to the same record merge, and put plus delete before push cancel out. Batch push at 500 ops. Warn at 10k pending. |
 | R7 | Poison op (server always rejects it) | Queue blocked forever | Medium | `rejected` is permanent: roll back, keep a dead-letter record, emit an event, continue. Temporary errors retry. |

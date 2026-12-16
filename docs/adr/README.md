@@ -31,3 +31,4 @@ One file per decision. Records 0001–0019 come from the decision log in [ENGINE
 | [0023](0023-several-tabs-without-a-leader.md) | Several tabs share one database, without a leader | Accepted |
 | [0024](0024-persistent-storage-adapters.md) | Persistent storage adapters | Accepted |
 | [0025](0025-package-names-under-dukodevs.md) | Package names under @dukodevs | Accepted |
+| [0026](0026-server-clock-is-authoritative.md) | The server's clock is authoritative: client timestamps never move it ahead | Proposed |

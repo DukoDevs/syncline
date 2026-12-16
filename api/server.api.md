@@ -195,7 +195,12 @@ export interface SyncServerOptions<Ctx extends RequestContext = RequestContext> 
     onError?: (err: unknown) => void;
     /** Wall clock in milliseconds. Default Date.now. */
     now?: () => number;
-    /** Default 1 hour (spec §3.3). */
+    /**
+     * How far ahead of the server's clock a client's timestamp may be and still be used as sent.
+     * Default 0: a timestamp from the future gets the server's own time instead (spec §3.3). Larger
+     * values let one fast device move the clock that every response hands to every client, across
+     * partitions, so its users' recent edits can beat newer offline ones (ADR 0026).
+     */
     maxClockDriftMs?: number;
     /** Default 30 days (spec §8). */
     tombstoneRetentionMs?: number;

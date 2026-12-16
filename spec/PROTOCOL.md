@@ -76,7 +76,11 @@ Clients MUST persist `last` so timestamps never go backwards across restarts. Cl
 
 ### 3.3 Clock drift on the server
 
-A server MUST NOT trust a client's clock unboundedly. If an operation's `hlc.physical` is more than `maxClockDrift` ahead of the server's wall clock (default 1 hour), the server MUST replace that operation's timestamp with its own `now()` when it applies the operation (**re-stamping**). Otherwise the server MUST `receive` the operation's timestamp.
+A server MUST NOT trust a client's clock unboundedly. If an operation's `hlc.physical` is more than `maxClockDrift` ahead of the server's wall clock (default 0), the server MUST replace that operation's timestamp with its own `now()` when it applies the operation (**re-stamping**). Otherwise the server MUST `receive` the operation's timestamp.
+
+With the default of 0, a timestamp from the future is always re-stamped, so no client can move the server's clock ahead of the server's wall clock. A server SHOULD NOT set `maxClockDrift` higher than the clock error it expects from well-synchronised devices (a few seconds). Every timestamp it receives moves the clock that the server returns as `serverHlc` to **every** client, across users and partitions. One device whose clock is fast by up to `maxClockDrift` then makes other devices stamp their writes that far ahead, and those writes can win over newer writes from devices that were offline ([ADR 0026](../docs/adr/0026-server-clock-is-authoritative.md)).
+
+Re-stamping keeps the HLC's causal guarantee: every timestamp the server stores is at or below its clock, and that clock is in every response, so a client that has seen a write always stamps its later writes after it. It costs little precision: only an operation made less than its client's clock error before it arrived is re-stamped, and its arrival time is wrong by less than that error.
 
 ---
 

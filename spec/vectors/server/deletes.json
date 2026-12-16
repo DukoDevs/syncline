@@ -123,12 +123,12 @@
     },
     {
       "name": "a newer put brings a record back; an older one does not",
-      "description": "",
+      "description": "The server's clock is 10 s after these writes, as when devices sync after writing offline, so their timestamps are used as sent (spec \u00a73.3).",
       "config": {
         "collections": {
           "todos": {}
         },
-        "now": 1733900000000
+        "now": 1733900010000
       },
       "steps": [
         {
@@ -367,12 +367,12 @@
     },
     {
       "name": "delete of a record that never existed leaves a tombstone",
-      "description": "A delayed older put must not create the record afterwards.",
+      "description": "A delayed older put must not create the record afterwards. The server's clock is 10 s after these writes, as when devices sync after writing offline, so their timestamps are used as sent (spec \u00a73.3).",
       "config": {
         "collections": {
           "todos": {}
         },
-        "now": 1733900000000
+        "now": 1733900010000
       },
       "steps": [
         {
