@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-storage-sqlite",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "SQLite storage for Syncline on React Native (iOS, Android, Expo development builds): offline data in the phone's own SQLite, through a small Turbo Module.",
   "keywords": [
     "offline-first",
@@ -60,7 +60,7 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.2",
+    "@dukodevs/syncline": "0.2.0",
     "react-native": ">=0.76.0"
   },
   "codegenConfig": {

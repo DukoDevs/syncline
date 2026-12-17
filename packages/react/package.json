@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-react",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "React hooks for Syncline (useQuery, useRecord, useSyncStatus) for apps without Redux.",
   "license": "MIT",

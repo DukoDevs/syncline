@@ -104,7 +104,7 @@ export declare function createSyncRedux<C extends {
 
 ```ts
 /** Package version. Kept in sync with package.json by the release script and checked by the test suite. */
-export declare const VERSION = "0.1.2";
+export declare const VERSION = "0.2.0";
 export { createSyncRedux } from './binding.js';
 export type { Changes, CollectionSelectors, CollectionTypes, NewRecord, SyncDispatch, SyncRedux, SyncReduxOptions, TypedWrite } from './binding.js';
 export type { EntityState, SynclineState } from '@dukodevs/syncline/store';
