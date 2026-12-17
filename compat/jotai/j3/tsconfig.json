@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom"
+    ],
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+    "rootDir": "../../..",
+    "outDir": "./build",
+    "paths": {
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "react-test-renderer": [
+        "./node_modules/@types/react-test-renderer"
+      ],
+      "jotai": [
+        "./node_modules/jotai/dist/index.d.ts"
+      ],
+      "jotai/*": [
+        "./node_modules/jotai/dist/*"
+      ]
+    }
+  },
+  "include": [
+    "../test",
+    "../../../examples/web-todo-jotai/src/sync.ts",
+    "../../../examples/web-todo-jotai/src/todos.ts"
+  ]
+}

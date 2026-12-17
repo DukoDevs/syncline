@@ -1,0 +1,14 @@
+{
+  "name": "syncline-compat-jotai2",
+  "private": true,
+  "type": "commonjs",
+  "description": "Isolated install used by npm run compat:jotai. Never published. CommonJS, to check the binding's CommonJS build.",
+  "dependencies": {
+    "jotai": "2.20.3",
+    "react": "18.3.1",
+    "react-test-renderer": "18.3.1",
+    "@types/react": "18.3.12",
+    "@types/react-test-renderer": "18.3.2",
+    "@types/node": "22.10.2"
+  }
+}

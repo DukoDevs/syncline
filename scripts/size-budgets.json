@@ -4,6 +4,7 @@
   "@dukodevs/syncline/sql": 3072,
   "@dukodevs/syncline/store": 5120,
   "@dukodevs/syncline-redux": 2048,
+  "@dukodevs/syncline-jotai": 2048,
   "@dukodevs/syncline-react": 3072,
   "@dukodevs/syncline-storage-indexeddb": 6144,
   "@dukodevs/syncline-storage-sqlite": 6144,
