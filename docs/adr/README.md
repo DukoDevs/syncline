@@ -32,3 +32,4 @@ One file per decision. Records 0001–0019 come from the decision log in [ENGINE
 | [0024](0024-persistent-storage-adapters.md) | Persistent storage adapters | Accepted |
 | [0025](0025-package-names-under-dukodevs.md) | Package names under @dukodevs | Accepted |
 | [0026](0026-server-clock-is-authoritative.md) | The server's clock is authoritative: client timestamps never move it ahead | Proposed |
+| [0027](0027-shared-store-for-state-library-bindings.md) | One in-memory store, shared by every state-library binding | Proposed |

@@ -21,7 +21,7 @@ for (const [name, range] of Object.entries(root.devDependencies || {})) {
 }
 
 /** Extra entry points. Each also has a folder with a package.json, for tools that ignore "exports" (React Native before 0.79). */
-const SUBPATHS = { core: ['sql', 'testing'] };
+const SUBPATHS = { core: ['sql', 'testing', 'store'] };
 
 const entry = (file) => ({
   import: { types: `./dist/esm/${file}.d.ts`, default: `./dist/esm/${file}.js` },

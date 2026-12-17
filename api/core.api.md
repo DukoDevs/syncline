@@ -281,6 +281,128 @@ export { MAX_PULL_LIMIT, MAX_PUSH_OPS, PROTOCOL_VERSION } from './types.js';
 export type { Change, ConflictPolicy, Fields, Json, Op, OpKind, PullRequest, PullResponse, PushRequest, PushResponse, PushResult, PushStatus, RecordState, SyncRecord, } from './types.js';
 ```
 
+### mirror.d.ts
+
+```ts
+import type { ConflictRow } from './storage.js';
+import type { SyncStatus, Write } from './engine.js';
+import type { SyncErrorCode } from './errors.js';
+import type { SyncRecord } from './types.js';
+export interface AnyAction {
+    type: string;
+    payload?: unknown;
+    meta?: unknown;
+}
+interface Meta {
+    syncline: string;
+}
+/** Make changes. The middleware gives it IDs and a requestId, and answers with a promise. */
+export interface WriteAction<Result = unknown> {
+    type: string;
+    payload: {
+        writes: Write[];
+    };
+    meta: Meta & {
+        kind: 'write';
+        single: boolean;
+        requestId?: string;
+        optimistic?: boolean;
+    };
+    /** Only for type inference: what `await dispatch(action)` gives. Never set. */
+    readonly __result?: Result;
+}
+/** A change to one collection: the first load, a local write, or data from the server. */
+export interface ChangedAction {
+    type: string;
+    payload: {
+        collection: string;
+        upserted: SyncRecord[];
+        removed: string[];
+    };
+    meta: Meta & {
+        source: 'storage' | 'local' | 'remote';
+    };
+}
+export interface RejectedAction {
+    type: string;
+    /** The refused op, and why. Its effect has already been rolled back. */
+    payload: {
+        collection: string;
+        recordId: string;
+        kind: 'put' | 'patch' | 'delete';
+        fields?: {
+            [field: string]: unknown;
+        };
+        code: string;
+        message: string;
+    };
+    meta: Meta;
+}
+export interface ConflictAction {
+    type: string;
+    payload: ConflictRow;
+    meta: Meta;
+}
+export interface SettledAction {
+    type: string;
+    payload: {
+        requestId: string;
+        error?: {
+            code: SyncErrorCode | 'ERROR';
+            message: string;
+        };
+    };
+    meta: Meta;
+}
+export interface HydratedAction {
+    type: string;
+    payload: {
+        conflicts: ConflictRow[];
+    };
+    meta: Meta;
+}
+export interface StatusAction {
+    type: string;
+    payload: SyncStatus;
+    meta: Meta;
+}
+/** The same shape as RTK's createEntityAdapter state. */
+export interface EntityState<T = SyncRecord> {
+    ids: string[];
+    entities: {
+        [id: string]: T;
+    };
+}
+export interface SynclineState {
+    /** True once the records on the device are loaded into the store. */
+    hydrated: boolean;
+    status: SyncStatus;
+    /** Conflicts waiting for the app (`manual` policy). */
+    conflicts: ConflictRow[];
+    collections: {
+        [name: string]: EntityState;
+    };
+    /** Writes shown but not stored yet. */
+    open: {
+        requestId: string;
+        writes: Write[];
+    }[];
+    /** The stored copy of each record that `open` touches. null: it does not exist. */
+    base: {
+        [collection: string]: {
+            [id: string]: SyncRecord | null;
+        };
+    };
+}
+export type Compare = (a: SyncRecord, b: SyncRecord) => number;
+/** Set records (null: remove). Keeps `ids` sorted and returns the same object if nothing changed. */
+export declare function setRecords(state: EntityState, next: Map<string, SyncRecord | null>, compare?: Compare): EntityState;
+export declare function createReducer(name: string, initial: SynclineState, compare: {
+    [collection: string]: Compare;
+}): (state: SynclineState | undefined, action: AnyAction) => SynclineState;
+export {};
+```
+
 ### ops.d.ts
 
 ```ts
@@ -486,6 +608,160 @@ export interface StoragePeers {
     exclusive<T>(fn: () => Promise<T>): Promise<T>;
 }
 export declare function memoryStorage(): StorageAdapter;
+```
+
+### store.d.ts
+
+```ts
+import type { SyncEngine, SyncStatus, Write } from './engine.js';
+import { type AnyAction, type EntityState, type SynclineState, type WriteAction } from './mirror.js';
+import type { ConflictRow } from './storage.js';
+import type { SyncRecord } from './types.js';
+export { setRecords } from './mirror.js';
+export type { AnyAction, ChangedAction, Compare, ConflictAction, EntityState, HydratedAction, RejectedAction, SettledAction, StatusAction, SynclineState, WriteAction, } from './mirror.js';
+/** Your record types by collection: `createSyncStore<{ todos: Todo }>(engine)`. */
+export type CollectionTypes = {
+    [collection: string]: {
+        id: string;
+    };
+};
+type Untyped = {
+    [collection: string]: SyncRecord;
+};
+type Name<C> = keyof C & string;
+/** A new record: the same fields, but the ID is optional. */
+export type NewRecord<T> = Omit<T, 'id'> & {
+    id?: string;
+};
+/** What a patch may set: any field except the ID. */
+export type Changes<T> = Partial<Omit<T, 'id'>>;
+export type TypedWrite<C> = {
+    [K in Name<C>]: {
+        kind: 'put';
+        collection: K;
+        record: NewRecord<C[K]>;
+    } | {
+        kind: 'patch';
+        collection: K;
+        id: string;
+        fields: Changes<C[K]>;
+    } | {
+        kind: 'delete';
+        collection: K;
+        id: string;
+    };
+}[Name<C>];
+/** Selectors for one collection. `S` is what they read: the store's state, or a root state that holds it. */
+export interface CollectionSelectors<T, S = any> {
+    selectIds(state: S): string[];
+    selectEntities(state: S): {
+        [id: string]: T;
+    };
+    /** Every record, in order. Returns the same array until something changes. */
+    selectAll(state: S): T[];
+    selectTotal(state: S): number;
+    selectById(state: S, id: string): T | undefined;
+}
+export interface SyncConnectorOptions {
+    /** The prefix of action types, and where a root state holds this state. Default `syncline`. */
+    name?: string;
+    /** Find this state in the root state. Default `root[name]`. */
+    selectState?: (root: any) => SynclineState;
+    /** Show writes at once, and undo them if storing fails. false: show them once stored. Default true. */
+    optimistic?: boolean;
+    /** Order of `selectAll` by collection. Default: by id, which for UUIDv7 is creation order. */
+    sortComparer?: {
+        [collection: string]: ((a: any, b: any) => number) | undefined;
+    };
+    /** Collections whose changes are sent as actions, but that this state does not hold. */
+    ownSlices?: string[];
+    /** What the app calls to start, for the error when it writes too early. Default `sync.start()`. */
+    startCall?: string;
+}
+/** The parts of a binding that do not depend on its state library. For authors of bindings. */
+export interface SyncConnector {
+    readonly engine: SyncEngine;
+    readonly name: string;
+    readonly initialState: SynclineState;
+    readonly reducer: (state: SynclineState | undefined, action: AnyAction) => SynclineState;
+    action(kind: string, payload: unknown, meta?: object): AnyAction;
+    writeAction(single: boolean, writes: Write[]): WriteAction;
+    /**
+     * Give new records their IDs, show the write with `next`, store it, then `send` how it went.
+     * Resolves or rejects like the engine call.
+     */
+    write(next: (action: WriteAction) => unknown, send: (action: AnyAction) => unknown, action: WriteAction): Promise<unknown>;
+    /** Run `fn` once the engine is open. Rejects if `start` has not been called. */
+    afterOpen<T>(fn: () => Promise<T>): Promise<T>;
+    /** Open the engine and `send` its records and events from now on. See `SyncStore.start`. */
+    start(send: (action: AnyAction) => unknown, getState: () => unknown, options?: {
+        background?: boolean;
+    }): Promise<void>;
+    stop(): void;
+    selectors(collection: string): CollectionSelectors<SyncRecord>;
+    selectCollection(collection: string): (root: any) => EntityState;
+    selectState(root: any): SynclineState;
+}
+export declare function createSyncConnector(engine: SyncEngine, options?: SyncConnectorOptions): SyncConnector;
+export interface SyncStoreOptions<C> {
+    /** Show writes at once, and undo them if storing fails. false: show them once stored. Default true. */
+    optimistic?: boolean;
+    /** Order of `selectAll` by collection. Default: by id, which for UUIDv7 is creation order. */
+    sortComparer?: {
+        [K in Name<C>]?: (a: C[K], b: C[K]) => number;
+    };
+}
+export interface SyncStore<C> {
+    /** The current state. A new object after every change, and the same one until then. */
+    getState(): SynclineState;
+    /** The state before anything was loaded. */
+    getInitialState(): SynclineState;
+    /** Called after every change, with the new state and the one before. Returns a function that unsubscribes. */
+    subscribe(listener: (state: SynclineState, previous: SynclineState) => void): () => void;
+    /**
+     * Open the engine, load its records and start syncing. Resolves once loaded.
+     * `background: false` loads only, and leaves syncing to your calls of `engine.sync()`.
+     */
+    start(options?: {
+        background?: boolean;
+    }): Promise<void>;
+    /** Stop syncing and stop updating the state. Writes fail until `start` is called again. */
+    stop(): void;
+    /** Each change shows at once and resolves once it is stored on the device; syncing it happens later. */
+    actions: {
+        /** Create or replace a record. Resolves with it, including its new ID. */
+        put<K extends Name<C>>(collection: K, record: NewRecord<C[K]>): Promise<C[K]>;
+        /** Set some fields. Rejects with NOT_FOUND if the record does not exist. */
+        patch<K extends Name<C>>(collection: K, id: string, fields: Changes<C[K]>): Promise<C[K]>;
+        /** Resolves false if there was nothing to delete. */
+        remove(collection: Name<C>, id: string): Promise<boolean>;
+        /** Several changes, stored together or not at all. Resolves with each record, or null for deletes. */
+        batch(writes: TypedWrite<C>[]): Promise<(C[Name<C>] | null)[]>;
+        /** Remove a conflict the app has dealt with. */
+        dismissConflict(id: string): Promise<void>;
+        /** Delete all local data, including unsynced changes. Use on logout. */
+        wipe(): Promise<void>;
+    };
+    /** Selectors for one collection, on this store's state. The same object on every call. */
+    selectors<K extends Name<C>>(collection: K): CollectionSelectors<C[K], SynclineState>;
+    /** The collection's `{ ids, entities }`. */
+    selectCollection<K extends Name<C>>(collection: K): (state: SynclineState) => EntityState<C[K]>;
+    selectStatus(state: SynclineState): SyncStatus;
+    /** True once the records on the device are loaded. */
+    selectHydrated(state: SynclineState): boolean;
+    /** Conflicts waiting for the app (`manual` policy). */
+    selectConflicts(state: SynclineState): ConflictRow[];
+    readonly engine: SyncEngine;
+}
+/**
+ * The synced records in memory, for UI code: `useSyncExternalStore(sync.subscribe, sync.getState)`
+ * in React, or Zustand's `useStore(sync, selector)`. Collections with `mirror: false` are left out.
+ */
+export declare function createSyncStore<C extends {
+    [K in keyof C]: {
+        id: string;
+    };
+} = Untyped>(engine: SyncEngine, options?: SyncStoreOptions<C>): SyncStore<C>;
 ```
 
 ### testing.d.ts

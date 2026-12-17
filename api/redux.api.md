@@ -5,85 +5,8 @@
 ### actions.d.ts
 
 ```ts
-import type { ConflictRow, SyncErrorCode, SyncRecord, SyncStatus, Write } from '@dukodevs/syncline';
-export interface AnyAction {
-    type: string;
-    payload?: unknown;
-    meta?: unknown;
-}
-interface Meta {
-    syncline: string;
-}
-/** Make changes. The middleware gives it IDs and a requestId, and answers with a promise. */
-export interface WriteAction<Result = unknown> {
-    type: string;
-    payload: {
-        writes: Write[];
-    };
-    meta: Meta & {
-        kind: 'write';
-        single: boolean;
-        requestId?: string;
-        optimistic?: boolean;
-    };
-    /** Only for type inference: what `await dispatch(action)` gives. Never set. */
-    readonly __result?: Result;
-}
-/** A change to one collection: the first load, a local write, or data from the server. */
-export interface ChangedAction {
-    type: string;
-    payload: {
-        collection: string;
-        upserted: SyncRecord[];
-        removed: string[];
-    };
-    meta: Meta & {
-        source: 'storage' | 'local' | 'remote';
-    };
-}
-export interface RejectedAction {
-    type: string;
-    /** The refused op, and why. Its effect has already been rolled back. */
-    payload: {
-        collection: string;
-        recordId: string;
-        kind: 'put' | 'patch' | 'delete';
-        fields?: {
-            [field: string]: unknown;
-        };
-        code: string;
-        message: string;
-    };
-    meta: Meta;
-}
-export interface ConflictAction {
-    type: string;
-    payload: ConflictRow;
-    meta: Meta;
-}
-export interface SettledAction {
-    type: string;
-    payload: {
-        requestId: string;
-        error?: {
-            code: SyncErrorCode | 'ERROR';
-            message: string;
-        };
-    };
-    meta: Meta;
-}
-export interface HydratedAction {
-    type: string;
-    payload: {
-        conflicts: ConflictRow[];
-    };
-    meta: Meta;
-}
-export interface StatusAction {
-    type: string;
-    payload: SyncStatus;
-    meta: Meta;
-}
+import type { ChangedAction, ConflictAction, HydratedAction, RejectedAction, SettledAction } from '@dukodevs/syncline/store';
+export type { AnyAction, ChangedAction, ConflictAction, HydratedAction, RejectedAction, SettledAction, StatusAction, WriteAction } from '@dukodevs/syncline/store';
 /**
  * Matches changes to a collection (or to any), for `extraReducers` and listeners:
  * `builder.addMatcher(isSyncChange('todos'), (state, { payload }) => { ... })`.
@@ -98,48 +21,19 @@ export declare function isSyncConflict(action: unknown): action is ConflictActio
 export declare function isSyncWriteFailed(action: unknown): action is SettledAction;
 /** Matches the end of the first load from storage. */
 export declare function isSyncHydrated(action: unknown): action is HydratedAction;
-export {};
 ```
 
 ### binding.d.ts
 
 ```ts
-import { type ConflictRow, type SyncEngine, type SyncRecord, type SyncStatus } from '@dukodevs/syncline';
+import type { ConflictRow, SyncEngine, SyncRecord, SyncStatus } from '@dukodevs/syncline';
+import { type AnyAction, type Changes, type CollectionSelectors, type EntityState, type NewRecord, type SynclineState, type TypedWrite, type WriteAction } from '@dukodevs/syncline/store';
 import type { Middleware } from 'redux';
-import type { AnyAction, WriteAction } from './actions.js';
-import { type EntityState, type SynclineState } from './reducer.js';
-/** Your record types by collection: `createSyncRedux<{ todos: Todo }>(engine)`. */
-export type CollectionTypes = {
-    [collection: string]: {
-        id: string;
-    };
-};
+export type { Changes, CollectionSelectors, CollectionTypes, NewRecord, TypedWrite } from '@dukodevs/syncline/store';
 type Untyped = {
     [collection: string]: SyncRecord;
 };
 type Name<C> = keyof C & string;
-/** A new record: the same fields, but the ID is optional. */
-export type NewRecord<T> = Omit<T, 'id'> & {
-    id?: string;
-};
-/** What a patch may set: any field except the ID. */
-export type Changes<T> = Partial<Omit<T, 'id'>>;
-export type TypedWrite<C> = {
-    [K in Name<C>]: {
-        kind: 'put';
-        collection: K;
-        record: NewRecord<C[K]>;
-    } | {
-        kind: 'patch';
-        collection: K;
-        id: string;
-        fields: Changes<C[K]>;
-    } | {
-        kind: 'delete';
-        collection: K;
-        id: string;
-    };
-}[Name<C>];
 export interface SyncReduxOptions<C> {
     /** Where the reducer is mounted, and the prefix of action types. Use two names for two engines in one store. Default `syncline`. */
     name?: string;
@@ -157,16 +51,6 @@ export interface SyncReduxOptions<C> {
 /** Added to the store's `dispatch`: writes answer with a promise. */
 export interface SyncDispatch {
     <Result>(action: WriteAction<Result>): Promise<Result>;
-}
-export interface CollectionSelectors<T> {
-    selectIds(rootState: any): string[];
-    selectEntities(rootState: any): {
-        [id: string]: T;
-    };
-    /** Every record, in order. Returns the same array until something changes. */
-    selectAll(rootState: any): T[];
-    selectTotal(rootState: any): number;
-    selectById(rootState: any, id: string): T | undefined;
 }
 export interface SyncRedux<C> {
     /** Mount at `state.syncline` (see `name`). Do not persist it: the engine's storage already does. */
@@ -214,7 +98,6 @@ export declare function createSyncRedux<C extends {
         id: string;
     };
 } = Untyped>(engine: SyncEngine, options?: SyncReduxOptions<C>): SyncRedux<C>;
-export {};
 ```
 
 ### index.d.ts
@@ -224,48 +107,7 @@ export {};
 export declare const VERSION = "0.1.2";
 export { createSyncRedux } from './binding.js';
 export type { Changes, CollectionSelectors, CollectionTypes, NewRecord, SyncDispatch, SyncRedux, SyncReduxOptions, TypedWrite } from './binding.js';
-export type { EntityState, SynclineState } from './reducer.js';
+export type { EntityState, SynclineState } from '@dukodevs/syncline/store';
 export { isSyncChange, isSyncConflict, isSyncHydrated, isSyncRejected, isSyncWriteFailed } from './actions.js';
 export type { ChangedAction, ConflictAction, HydratedAction, RejectedAction, SettledAction, WriteAction } from './actions.js';
-```
-
-### reducer.d.ts
-
-```ts
-import { type ConflictRow, type SyncRecord, type SyncStatus, type Write } from '@dukodevs/syncline';
-import type { AnyAction } from './actions.js';
-/** The same shape as RTK's createEntityAdapter state. */
-export interface EntityState<T = SyncRecord> {
-    ids: string[];
-    entities: {
-        [id: string]: T;
-    };
-}
-export interface SynclineState {
-    /** True once the records on the device are loaded into the store. */
-    hydrated: boolean;
-    status: SyncStatus;
-    /** Conflicts waiting for the app (`manual` policy). */
-    conflicts: ConflictRow[];
-    collections: {
-        [name: string]: EntityState;
-    };
-    /** Writes shown but not stored yet. */
-    open: {
-        requestId: string;
-        writes: Write[];
-    }[];
-    /** The stored copy of each record that `open` touches. null: it does not exist. */
-    base: {
-        [collection: string]: {
-            [id: string]: SyncRecord | null;
-        };
-    };
-}
-export type Compare = (a: SyncRecord, b: SyncRecord) => number;
-/** Set records (null: remove). Keeps `ids` sorted and returns the same object if nothing changed. */
-export declare function setRecords(state: EntityState, next: Map<string, SyncRecord | null>, compare?: Compare): EntityState;
-export declare function createReducer(name: string, initial: SynclineState, compare: {
-    [collection: string]: Compare;
-}): (state: SynclineState | undefined, action: AnyAction) => SynclineState;
 ```

@@ -1,64 +1,10 @@
-// Action shapes and matchers. Every action is a plain, serializable object with
-// `meta.syncline` set to the name of the binding that sent it.
+// Matchers for the actions the binding sends. The action shapes are shared with the other bindings
+// (@dukodevs/syncline/store). Every action is a plain, serializable object with `meta.syncline` set
+// to the name of the binding that sent it.
 
-import type { ConflictRow, SyncErrorCode, SyncRecord, SyncStatus, Write } from '@dukodevs/syncline';
+import type { ChangedAction, ConflictAction, HydratedAction, RejectedAction, SettledAction } from '@dukodevs/syncline/store';
 
-export interface AnyAction {
-  type: string;
-  payload?: unknown;
-  meta?: unknown;
-}
-
-interface Meta {
-  syncline: string;
-}
-
-/** Make changes. The middleware gives it IDs and a requestId, and answers with a promise. */
-export interface WriteAction<Result = unknown> {
-  type: string;
-  payload: { writes: Write[] };
-  meta: Meta & { kind: 'write'; single: boolean; requestId?: string; optimistic?: boolean };
-  /** Only for type inference: what `await dispatch(action)` gives. Never set. */
-  readonly __result?: Result;
-}
-
-/** A change to one collection: the first load, a local write, or data from the server. */
-export interface ChangedAction {
-  type: string;
-  payload: { collection: string; upserted: SyncRecord[]; removed: string[] };
-  meta: Meta & { source: 'storage' | 'local' | 'remote' };
-}
-
-export interface RejectedAction {
-  type: string;
-  /** The refused op, and why. Its effect has already been rolled back. */
-  payload: { collection: string; recordId: string; kind: 'put' | 'patch' | 'delete'; fields?: { [field: string]: unknown }; code: string; message: string };
-  meta: Meta;
-}
-
-export interface ConflictAction {
-  type: string;
-  payload: ConflictRow;
-  meta: Meta;
-}
-
-export interface SettledAction {
-  type: string;
-  payload: { requestId: string; error?: { code: SyncErrorCode | 'ERROR'; message: string } };
-  meta: Meta;
-}
-
-export interface HydratedAction {
-  type: string;
-  payload: { conflicts: ConflictRow[] };
-  meta: Meta;
-}
-
-export interface StatusAction {
-  type: string;
-  payload: SyncStatus;
-  meta: Meta;
-}
+export type { AnyAction, ChangedAction, ConflictAction, HydratedAction, RejectedAction, SettledAction, StatusAction, WriteAction } from '@dukodevs/syncline/store';
 
 /** True for actions of the binding called `name`, or of any binding, with a type ending in `/kind`. */
 function is(action: unknown, kind: string, name?: string): boolean {
