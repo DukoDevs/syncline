@@ -35,6 +35,7 @@ const NAV = [
     [
       ['packages/core/README.md', 'syncline'],
       ['packages/redux/README.md', 'syncline-redux'],
+      ['packages/zustand/README.md', 'syncline-zustand'],
       ['packages/storage-sqlite/README.md', 'syncline-storage-sqlite'],
       ['packages/storage-indexeddb/README.md', 'syncline-storage-indexeddb'],
       ['packages/server/README.md', 'syncline-server'],
@@ -45,6 +46,7 @@ const NAV = [
     [
       ['examples/redux-todo/README.md', 'Redux todo'],
       ['examples/web-todo/README.md', 'Web todo'],
+      ['examples/web-todo-zustand/README.md', 'Web todo with Zustand'],
       ['examples/expo-todo/README.md', 'Expo todo'],
       ['examples/server/README.md', 'Example server'],
     ],

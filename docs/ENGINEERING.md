@@ -130,6 +130,7 @@ What no existing option combines:
 |---|---|---|---|
 | `@dukodevs/syncline` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport. `/store`: the records in memory, shared by every state-library binding ([ADR 0027](adr/0027-shared-store-for-state-library-bindings.md)) | none | none |
 | `@dukodevs/syncline-redux` | Reducer, middleware, action creators, selectors, matchers for Redux Toolkit | none | `@reduxjs/toolkit` ≥1.9 **or** `redux` ≥4 (types only) |
+| `@dukodevs/syncline-zustand` | The synced data in a Zustand store, next to the app's own state | none | `zustand` ≥4.5 (never imported) |
 | `@dukodevs/syncline-react` | `useQuery`, `useRecord`, `useSyncStatus` for apps without Redux | none | `react` ≥18 |
 | `@dukodevs/syncline-storage-indexeddb` | Web storage on IndexedDB, shared safely by several tabs | none | none |
 | `@dukodevs/syncline-storage-sqlite` | React Native Turbo Module using the **operating system's own SQLite** (iOS `libsqlite3`, Android `android.database.sqlite`) | none | `react-native` (New Architecture) |

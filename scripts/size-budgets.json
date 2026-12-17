@@ -7,5 +7,6 @@
   "@dukodevs/syncline-react": 3072,
   "@dukodevs/syncline-storage-indexeddb": 6144,
   "@dukodevs/syncline-storage-sqlite": 6144,
-  "@dukodevs/syncline-server": null
+  "@dukodevs/syncline-server": null,
+  "@dukodevs/syncline-zustand": 2048
 }

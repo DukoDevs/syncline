@@ -1,6 +1,6 @@
 # Syncline
 
-Offline-first data sync for React Native and the web. It works with any backend, has **no runtime dependencies** and connects directly to **Redux Toolkit**.
+Offline-first data sync for React Native and the web. It works with any backend, has **no runtime dependencies** and connects directly to **Redux Toolkit** and **Zustand**.
 
 > **Status: v0.1.0, the first release.** Before 1.0 a minor version may change the API; the [changelog](CHANGELOG.md) says how to migrate. The protocol is v1 and stable.
 
@@ -13,7 +13,7 @@ npm install @dukodevs/syncline @dukodevs/syncline-redux @dukodevs/syncline-stora
 - A durable outbox: writes made offline are kept on the device and sent when there is a network.
 - Syncs with **any** backend that implements a small, documented HTTP protocol, with a conformance suite to prove it. Or use the included server.
 - Conflicts handled per collection, field by field by default, or by your own rule.
-- Synced data appears in your Redux store as `createEntityAdapter`-shaped state.
+- Synced data appears in your Redux store as `createEntityAdapter`-shaped state, or in your Zustand store next to your own state.
 - Storage on the system's own SQLite (iOS, Android), IndexedDB (web, any number of tabs) or your own adapter.
 
 ```ts
@@ -38,7 +38,7 @@ The documentation is also published as a website: **https://dukodevs.github.io/s
 - [Backend guide](docs/guides/backend.md): the included server, or your own
 - [Conflicts](docs/guides/conflicts.md)
 - [Changing your data later](docs/guides/migrations.md)
-- Examples: [Expo](examples/expo-todo/README.md), [web](examples/web-todo/README.md), [adding sync to an RTK app](examples/redux-todo/README.md)
+- Examples: [Expo](examples/expo-todo/README.md), [web](examples/web-todo/README.md), [web with Zustand](examples/web-todo-zustand/README.md), [adding sync to an RTK app](examples/redux-todo/README.md)
 
 ## Packages
 
@@ -46,6 +46,7 @@ The documentation is also published as a website: **https://dukodevs.github.io/s
 |---|---|
 | [`@dukodevs/syncline`](packages/core/README.md) | The engine. Required. |
 | [`@dukodevs/syncline-redux`](packages/redux/README.md) | Redux Toolkit binding |
+| [`@dukodevs/syncline-zustand`](packages/zustand/README.md) | Zustand binding |
 | [`@dukodevs/syncline-storage-sqlite`](packages/storage-sqlite/README.md) | Storage on iOS and Android |
 | [`@dukodevs/syncline-storage-indexeddb`](packages/storage-indexeddb/README.md) | Storage in the browser |
 | [`@dukodevs/syncline-server`](packages/server/README.md) | Reference server for Node |

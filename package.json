@@ -24,6 +24,7 @@
     "conformance": "node scripts/conformance.mjs",
     "bench": "node scripts/bench.mjs",
     "compat:redux": "node scripts/compat-redux.mjs",
+    "compat:zustand": "node scripts/compat-zustand.mjs",
     "test:browsers": "node scripts/test-browsers.mjs",
     "test:native": "node scripts/test-native.mjs",
     "pack": "node scripts/pack.mjs",
