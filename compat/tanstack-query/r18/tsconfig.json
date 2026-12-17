@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom"
+    ],
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+    "rootDir": "../../..",
+    "outDir": "./build",
+    "paths": {
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "react-test-renderer": [
+        "./node_modules/@types/react-test-renderer"
+      ],
+      "@tanstack/query-core": [
+        "./node_modules/@tanstack/query-core"
+      ],
+      "@tanstack/react-query": [
+        "./node_modules/@tanstack/react-query"
+      ]
+    }
+  },
+  "include": [
+    "../test",
+    "../../../examples/web-todo-tanstack-query/src/sync.ts",
+    "../../../examples/web-todo-tanstack-query/src/todos.ts"
+  ]
+}

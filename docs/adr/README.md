@@ -35,3 +35,4 @@ One file per decision. Records 0001–0019 come from the decision log in [ENGINE
 | [0027](0027-shared-store-for-state-library-bindings.md) | One in-memory store, shared by every state-library binding | Proposed |
 | [0028](0028-zustand-binding-design.md) | Zustand binding design | Proposed |
 | [0029](0029-jotai-binding-design.md) | Jotai binding design | Proposed |
+| [0030](0030-tanstack-query-binding-design.md) | TanStack Query binding design | Proposed |

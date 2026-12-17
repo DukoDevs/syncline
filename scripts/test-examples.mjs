@@ -1,10 +1,10 @@
 // Installs the examples from packed packages, as a user would, and checks them:
-// - web-todo, web-todo-zustand and web-todo-jotai (the same app on Zustand and Jotai): type-check, build, then drive it in
+// - web-todo, and the same app on Zustand, Jotai and TanStack Query: type-check, build, then drive each in
 //   headless Chrome against the example server (online write, offline write, back online, reload);
 // - expo-todo: type-check and bundle the JavaScript for iOS and Android (no native build);
 // - starter: installs the published packages from npm, as its users do. Type-check, bundle, and
 //   run its self-test (the checks the app runs on a phone) in Node against the starter server.
-// Usage: npm run build && node scripts/test-examples.mjs [web] [web-zustand] [web-jotai] [expo] [starter]
+// Usage: npm run build && node scripts/test-examples.mjs [web] [web-zustand] [web-jotai] [web-tanstack-query] [expo] [starter]
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { run, serve } from './lib/processes.mjs';
 import { ROOT } from './lib/packages.mjs';
 
 const args = process.argv.slice(2);
-const which = args.length ? args : ['web', 'web-zustand', 'web-jotai', 'expo', 'starter'];
+const which = args.length ? args : ['web', 'web-zustand', 'web-jotai', 'web-tanstack-query', 'expo', 'starter'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_PORT = 8787;
 const WEB_PORT = 5199;
@@ -133,6 +133,7 @@ for (const name of which) {
     if (name === 'web') await testWeb();
     else if (name === 'web-zustand') await testWeb('web-todo-zustand', 'web-zustand');
     else if (name === 'web-jotai') await testWeb('web-todo-jotai', 'web-jotai');
+    else if (name === 'web-tanstack-query') await testWeb('web-todo-tanstack-query', 'web-tanstack-query');
     else if (name === 'expo') testExpo();
     else if (name === 'starter') await testStarter();
     else throw new Error(`unknown example ${name}`);
