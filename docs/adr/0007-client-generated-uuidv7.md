@@ -23,6 +23,7 @@ Option 3.
 - No ID remapping.
 - Time-ordered keys keep SQLite and Postgres B-tree inserts local.
 - Hermes has no `crypto.getRandomValues`, so random bytes come from a fallback chain (ENGINEERING.md §10.2). IDs must be unique but need not be secret.
+- **Added 2026-12-17:** each engine makes its IDs with `monotonicUuidv7`. Within one millisecond, and when the clock steps back, it adds one to the random part of the previous ID (RFC 9562 §6.2, method 2), so IDs from one device sort in the order they were made. Before this, two records made in the same millisecond sorted at random, while the bindings promise creation order by default. IDs from different devices made in the same millisecond still have no set order.
 
 ## Revisit when
 

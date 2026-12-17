@@ -279,7 +279,7 @@ const todo = useSelector((s) => sync.selectors('todos').selectById(s, id));
 const status = useSelector(sync.selectStatus); // { online, syncing, pending, lastSyncedAt, paused, error, started }
 ```
 
-The state has the shape of `createEntityAdapter`, so `adapter.getSelectors(sync.selectCollection('todos'))` works too. Records are sorted by ID (creation order for UUIDv7) or by `sortComparer`. References change only when data does.
+The state has the shape of `createEntityAdapter`, so `adapter.getSelectors(sync.selectCollection('todos'))` works too. Records are sorted by ID (creation order on each device for UUIDv7, also within one millisecond; [ADR 0007](adr/0007-client-generated-uuidv7.md)) or by `sortComparer`. References change only when data does.
 
 ### 8.4 Bring your own slice (gradual adoption)
 

@@ -228,3 +228,16 @@ test('wipe() empties the state', async () => {
   await tick();
   assert.deepEqual(todos(), []);
 });
+
+test('records made in the same millisecond are listed in the order they were made', async () => {
+  const { engine } = world();
+  // A frozen clock, and the platform's real random source: the case a fast device hits.
+  const { sync, todos } = connect(engine({ wallClock: () => 1_733_900_000_000, random: undefined }));
+  await sync.start();
+  const made = [];
+  for (let n = 0; n < 200; n++) made.push((await sync.actions.put('todos', { n })).n);
+  const batch = await sync.actions.batch(Array.from({ length: 200 }, (_, i) => ({ kind: 'put', collection: 'todos', record: { n: 200 + i } })));
+  for (const r of batch) made.push(r.n);
+  assert.deepEqual(todos().map((t) => t.n), made);
+  assert.deepEqual((await sync.engine.getAll('todos')).map((t) => t.n), made, 'and in storage');
+});
