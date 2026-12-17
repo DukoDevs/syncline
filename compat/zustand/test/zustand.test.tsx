@@ -58,7 +58,8 @@ test('a create() hook: own state next to the synced data, re-rendered on local a
     const { pending } = useApp(sync.selectStatus);
     if (!ready) return <p>loading</p>;
     const shown = filter === 'all' ? todos : todos.filter((todo) => !todo.done);
-    return <p>{`${shown.map((todo) => todo.title).join(',')} (${pending} to sync)`}</p>;
+    // Sorted by title: records made in the same millisecond on different devices have no set order.
+    return <p>{`${shown.map((todo) => todo.title).sort().join(',')} (${pending} to sync)`}</p>;
   }
 
   let r!: ReactTestRenderer;
@@ -81,7 +82,7 @@ test('a create() hook: own state next to the synced data, re-rendered on local a
   await other.actions.put('todos', { title: 'eggs', done: false });
   await other.engine.sync();
   await act(async () => void (await sync.engine.sync()));
-  assert.match(text(r), /milk,eggs \(0 to sync\)/);
+  assert.match(text(r), /eggs,milk \(0 to sync\)/);
 
   // A sync re-renders once per real change of the synced state, not once per engine event.
   let changes = 0;
