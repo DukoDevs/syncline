@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-tanstack-query",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "TanStack Query binding for Syncline: offline-first synced data through useQuery and useMutation, read from the device and kept up to date as it syncs. React, Vue, Solid, Svelte and Angular. Zero dependencies.",
   "keywords": [
     "offline-first",
@@ -56,7 +56,7 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.2",
+    "@dukodevs/syncline": "0.2.0",
     "@tanstack/query-core": ">=5.0.0"
   },
   "peerDependenciesMeta": {

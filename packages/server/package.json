@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-server",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Sync server for offline-first apps in Node: push and pull endpoints for Syncline, per-user data partitions, a SQLite store and a protocol conformance suite.",
   "keywords": [
     "offline-first",
@@ -52,6 +52,6 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.2"
+    "@dukodevs/syncline": "0.2.0"
   }
 }

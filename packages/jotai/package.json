@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-jotai",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Jotai binding for Syncline: offline-first synced data as Jotai atoms, with optimistic writes, sync status and conflict handling. Zero dependencies.",
   "keywords": [
     "offline-first",
@@ -54,7 +54,7 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.2",
+    "@dukodevs/syncline": "0.2.0",
     "jotai": ">=2.0.0"
   }
 }

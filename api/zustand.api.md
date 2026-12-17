@@ -81,7 +81,7 @@ export {};
 
 ```ts
 /** Package version. Kept in sync with package.json by the release script and checked by the test suite. */
-export declare const VERSION = "0.1.2";
+export declare const VERSION = "0.2.0";
 export { createSyncZustand } from './binding.js';
 export type { SyncSlice, SyncZustand, SyncZustandOptions, ZustandStore } from './binding.js';
 export { createSyncStore } from '@dukodevs/syncline/store';
