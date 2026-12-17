@@ -1,0 +1,60 @@
+{
+  "name": "@dukodevs/syncline-jotai",
+  "version": "0.1.2",
+  "description": "Jotai binding for Syncline: offline-first synced data as Jotai atoms, with optimistic writes, sync status and conflict handling. Zero dependencies.",
+  "keywords": [
+    "offline-first",
+    "offline",
+    "sync",
+    "data-sync",
+    "offline-sync",
+    "local-first",
+    "react-native",
+    "expo",
+    "jotai",
+    "atoms",
+    "state-management",
+    "react",
+    "typescript",
+    "zero-dependencies",
+    "optimistic-updates",
+    "conflict-resolution",
+    "outbox",
+    "background-sync"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DukoDevs/syncline.git",
+    "directory": "packages/jotai"
+  },
+  "homepage": "https://dukodevs.github.io/syncline/packages/jotai/",
+  "bugs": "https://github.com/DukoDevs/syncline/issues",
+  "dependencies": {},
+  "peerDependencies": {
+    "@dukodevs/syncline": "0.1.2",
+    "jotai": ">=2.0.0"
+  }
+}
