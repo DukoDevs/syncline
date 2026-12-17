@@ -29,10 +29,10 @@ engine.on('status', (s) => {
 
 ## 3. Rewriting existing records
 
-To change records that are already stored, do it as ordinary writes, once, when the new app version starts. They sync like any other change, so other devices get them too:
+To change records that are already stored, do it as ordinary writes, once, when the new app version starts, **before it syncs**. They sync like any other change, so other devices get them too:
 
 ```ts
-await sync.start(store);
+await sync.start(store, { background: false }); // load the records, but don't sync yet
 if (!(await alreadyMigrated())) {
   const todos = await engine.getAll('todos');
   await engine.batch(
@@ -42,7 +42,21 @@ if (!(await alreadyMigrated())) {
   );
   await markMigrated(); // for example in AsyncStorage or localStorage
 }
+engine.start(); // now sync in the background
 ```
+
+`getAll` returns what the user sees, including changes that are still waiting to be sent, so the rewrite converts those too.
+
+**Changes made offline by the old version.** They are still in the outbox after the update, in the old shape, and every request carries the app's current `schemaVersion`, so the server cannot tell them apart ([#18](https://github.com/DukoDevs/syncline/issues/18)). Before a change is sent, it is merged with later changes to the same record. So:
+
+- **If the server still accepts the old field** (the "accept both" step in §2), the patch above is enough, and the order does not matter.
+- **If the server already refuses it**, a patch would be merged with the waiting change and carry the old field along, and the server would reject both. Rewrite with a `put` that leaves the old field out, before the first sync:
+
+  ```ts
+  .map(({ done, ...todo }) => ({ kind: 'put', collection: 'todos', record: { ...todo, status: done ? 'done' : 'open' } }))
+  ```
+
+  A `put` replaces the whole record, so it also counts as a new edit of every field. That is why accepting both shapes for a while is the gentler path.
 
 `batch` stores all changes in one transaction: all or none. For large changes, it is often simpler to migrate on the server with `sync.write([...])`, which reaches every device on its next sync.
 
