@@ -1,10 +1,10 @@
 // Installs the examples from packed packages, as a user would, and checks them:
-// - web-todo: type-check, build, then drive it in headless Chrome against the example server
-//   (online write, offline write, back online, reload);
+// - web-todo, and web-todo-zustand (the same app on Zustand): type-check, build, then drive it in
+//   headless Chrome against the example server (online write, offline write, back online, reload);
 // - expo-todo: type-check and bundle the JavaScript for iOS and Android (no native build);
 // - starter: installs the published packages from npm, as its users do. Type-check, bundle, and
 //   run its self-test (the checks the app runs on a phone) in Node against the starter server.
-// Usage: npm run build && node scripts/test-examples.mjs [web] [expo] [starter]
+// Usage: npm run build && node scripts/test-examples.mjs [web] [web-zustand] [expo] [starter]
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { run, serve } from './lib/processes.mjs';
 import { ROOT } from './lib/packages.mjs';
 
 const args = process.argv.slice(2);
-const which = args.length ? args : ['web', 'expo', 'starter'];
+const which = args.length ? args : ['web', 'web-zustand', 'expo', 'starter'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_PORT = 8787;
 const WEB_PORT = 5199;
@@ -27,8 +27,8 @@ async function pullFromServer() {
   return JSON.stringify(await res.json());
 }
 
-async function testWeb() {
-  const dir = join(ROOT, 'examples', 'web-todo');
+async function testWeb(example = 'web-todo', label = 'web') {
+  const dir = join(ROOT, 'examples', example);
   run('npm', ['install', '--no-audit', '--no-fund'], dir);
   run('npm', ['run', 'build'], dir);
   const stops = [];
@@ -68,25 +68,25 @@ async function testWeb() {
     const stamp = Date.now();
 
     await until((t) => t.includes('Online, all synced'), 'the app to load and sync');
-    console.log('✓ web: loads and syncs');
+    console.log(`✓ ${label}: loads and syncs`);
     await add(`online ${stamp}`);
     await until((t) => t.includes(`online ${stamp}`), 'the new todo');
     if (!(await onServer(`online ${stamp}`))) throw new Error('a todo added online never reached the server');
     await until((t) => t.includes('all synced'), 'the status to say synced');
-    console.log('✓ web: a todo added online reaches the server');
+    console.log(`✓ ${label}: a todo added online reaches the server`);
     await toggleOffline();
     await add(`offline ${stamp}`);
     await until((t) => t.includes(`offline ${stamp}`) && t.includes('Offline, 1 to sync'), 'the offline todo to wait');
     await sleep(1500);
     if (await onServer(`offline ${stamp}`, 1)) throw new Error('a todo reached the server while offline');
-    console.log('✓ web: offline, a todo shows at once and waits');
+    console.log(`✓ ${label}: offline, a todo shows at once and waits`);
     await toggleOffline();
     if (!(await onServer(`offline ${stamp}`))) throw new Error('the offline todo never reached the server');
     await until((t) => t.includes('all synced'), 'the status to say synced');
-    console.log('✓ web: back online, it syncs');
+    console.log(`✓ ${label}: back online, it syncs`);
     await page.reload();
     await until((t) => t.includes(`online ${stamp}`) && t.includes(`offline ${stamp}`), 'the todos after a reload');
-    console.log('✓ web: still there after a reload');
+    console.log(`✓ ${label}: still there after a reload`);
   } finally {
     await page?.close();
     for (const stop of stops.reverse()) stop();
@@ -131,6 +131,7 @@ let failed = false;
 for (const name of which) {
   try {
     if (name === 'web') await testWeb();
+    else if (name === 'web-zustand') await testWeb('web-todo-zustand', 'web-zustand');
     else if (name === 'expo') testExpo();
     else if (name === 'starter') await testStarter();
     else throw new Error(`unknown example ${name}`);

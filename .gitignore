@@ -1,6 +1,7 @@
 node_modules/
 dist/
 compat/redux/*/build/
+compat/zustand/*/build/
 coverage/
 *.tsbuildinfo
 .DS_Store

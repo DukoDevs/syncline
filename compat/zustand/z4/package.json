@@ -1,0 +1,15 @@
+{
+  "name": "syncline-compat-zustand4",
+  "private": true,
+  "type": "commonjs",
+  "description": "Isolated install used by npm run compat:zustand. Never published. CommonJS, to check the binding's CommonJS build.",
+  "dependencies": {
+    "zustand": "4.5.7",
+    "react": "18.3.1",
+    "react-test-renderer": "18.3.1",
+    "@types/react": "18.3.12",
+    "@types/react-test-renderer": "18.3.2",
+    "@types/node": "22.10.2",
+    "immer": "10.1.1"
+  }
+}
