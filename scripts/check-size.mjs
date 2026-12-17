@@ -9,7 +9,7 @@ const budgets = JSON.parse(readFileSync(join(ROOT, 'scripts', 'size-budgets.json
 const failures = [];
 
 /** Entry points apps import on their own, or only in tests. They do not count towards the main one. */
-const SEPARATE = { '@dukodevs/syncline': { 'sql.js': '@dukodevs/syncline/sql', 'testing.js': null } };
+const SEPARATE = { '@dukodevs/syncline': { 'sql.js': '@dukodevs/syncline/sql', 'store.js': '@dukodevs/syncline/store', 'mirror.js': '@dukodevs/syncline/store', 'testing.js': null } };
 
 for (const { dir, path, json } of listPackages()) {
   if (!(json.name in budgets)) {

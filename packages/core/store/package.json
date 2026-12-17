@@ -1,0 +1,6 @@
+{
+  "main": "../dist/cjs/store.js",
+  "module": "../dist/esm/store.js",
+  "types": "../dist/esm/store.d.ts",
+  "sideEffects": false
+}

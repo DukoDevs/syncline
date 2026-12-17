@@ -6,7 +6,7 @@
 |---|---|
 | **Status** | Phases 0 to 5 done. Released 0.1.0, 0.1.1 and 0.1.2 on 2026-12-14, published from CI with npm trusted publishing. A starter app for iOS and Android is in `starter/`. Next: Phase 6 (adoption). |
 | **Document owner** | Project maintainer |
-| **Last updated** | 2026-12-16 |
+| **Last updated** | 2026-12-17 |
 | **Applies to** | `syncline` monorepo, all packages |
 | **Process** | Follows [`.playbook/AGENTS.md`](../.playbook/AGENTS.md). Decisions are logged in §6 and later in `docs/adr/`. |
 
@@ -128,7 +128,7 @@ What no existing option combines:
 
 | Package | Purpose | Runtime deps | Peer deps (optional) |
 |---|---|---|---|
-| `@dukodevs/syncline` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport | none | none |
+| `@dukodevs/syncline` | Engine, outbox, rebase, HLC clock, protocol client, memory storage, `fetch` transport. `/store`: the records in memory, shared by every state-library binding ([ADR 0027](adr/0027-shared-store-for-state-library-bindings.md)) | none | none |
 | `@dukodevs/syncline-redux` | Reducer, middleware, action creators, selectors, matchers for Redux Toolkit | none | `@reduxjs/toolkit` ≥1.9 **or** `redux` ≥4 (types only) |
 | `@dukodevs/syncline-react` | `useQuery`, `useRecord`, `useSyncStatus` for apps without Redux | none | `react` ≥18 |
 | `@dukodevs/syncline-storage-indexeddb` | Web storage on IndexedDB, shared safely by several tabs | none | none |

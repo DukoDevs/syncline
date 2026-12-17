@@ -1,13 +1,78 @@
-// The reducer. Pure, no Immer, and it keeps every reference that did not change, so selectors and
-// components only react to real changes.
+// The state every binding keeps, and the pure reducer that updates it. Bindings for Redux, Zustand,
+// Jotai and others share it, so writes, rollbacks and references behave the same in all of them.
+// No Immer: it keeps every reference that did not change, so selectors and components only react
+// to real changes.
 //
 // Writes show at once. While a write is being stored, `base` holds the last stored copy of each
 // record it touches, and the record in `collections` is that copy with the open writes replayed on
 // top. Changes from elsewhere update the base. If the write fails, dropping it restores whatever
 // is right by then, not what was there before.
+//
+// Every action is a plain, serializable object with `meta.syncline` set to the name of the binding
+// that sent it.
 
-import { jsonEqual, type ConflictRow, type SyncRecord, type SyncStatus, type Write } from '@dukodevs/syncline';
-import type { AnyAction, ChangedAction, ConflictAction, HydratedAction, SettledAction, StatusAction, WriteAction } from './actions.js';
+import type { ConflictRow } from './storage.js';
+import type { SyncStatus, Write } from './engine.js';
+import type { SyncErrorCode } from './errors.js';
+import type { SyncRecord } from './types.js';
+import { jsonEqual } from './validate.js';
+
+export interface AnyAction {
+  type: string;
+  payload?: unknown;
+  meta?: unknown;
+}
+
+interface Meta {
+  syncline: string;
+}
+
+/** Make changes. The middleware gives it IDs and a requestId, and answers with a promise. */
+export interface WriteAction<Result = unknown> {
+  type: string;
+  payload: { writes: Write[] };
+  meta: Meta & { kind: 'write'; single: boolean; requestId?: string; optimistic?: boolean };
+  /** Only for type inference: what `await dispatch(action)` gives. Never set. */
+  readonly __result?: Result;
+}
+
+/** A change to one collection: the first load, a local write, or data from the server. */
+export interface ChangedAction {
+  type: string;
+  payload: { collection: string; upserted: SyncRecord[]; removed: string[] };
+  meta: Meta & { source: 'storage' | 'local' | 'remote' };
+}
+
+export interface RejectedAction {
+  type: string;
+  /** The refused op, and why. Its effect has already been rolled back. */
+  payload: { collection: string; recordId: string; kind: 'put' | 'patch' | 'delete'; fields?: { [field: string]: unknown }; code: string; message: string };
+  meta: Meta;
+}
+
+export interface ConflictAction {
+  type: string;
+  payload: ConflictRow;
+  meta: Meta;
+}
+
+export interface SettledAction {
+  type: string;
+  payload: { requestId: string; error?: { code: SyncErrorCode | 'ERROR'; message: string } };
+  meta: Meta;
+}
+
+export interface HydratedAction {
+  type: string;
+  payload: { conflicts: ConflictRow[] };
+  meta: Meta;
+}
+
+export interface StatusAction {
+  type: string;
+  payload: SyncStatus;
+  meta: Meta;
+}
 
 /** The same shape as RTK's createEntityAdapter state. */
 export interface EntityState<T = SyncRecord> {

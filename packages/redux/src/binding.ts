@@ -1,26 +1,25 @@
 // Connects a sync engine to a Redux store: a reducer, a middleware, action creators and selectors.
-// Nothing here imports Redux at run time, so one build works with Redux 4 and 5 (ADR 0017).
+// Nothing here imports Redux at run time, so one build works with Redux 4 and 5 (ADR 0017). The
+// state and how it changes are shared with the other bindings (@dukodevs/syncline/store, ADR 0027).
 
-import { isSyncError, type ChangeEvent, type ConflictRow, type SyncEngine, type SyncRecord, type SyncStatus, type Write } from '@dukodevs/syncline';
+import type { ConflictRow, SyncEngine, SyncRecord, SyncStatus, Write } from '@dukodevs/syncline';
+import {
+  createSyncConnector,
+  type AnyAction,
+  type Changes,
+  type CollectionSelectors,
+  type EntityState,
+  type NewRecord,
+  type SynclineState,
+  type TypedWrite,
+  type WriteAction,
+} from '@dukodevs/syncline/store';
 import type { Middleware } from 'redux';
-import type { AnyAction, WriteAction } from './actions.js';
-import { createReducer, type Compare, type EntityState, type SynclineState } from './reducer.js';
 
-/** Your record types by collection: `createSyncRedux<{ todos: Todo }>(engine)`. */
-export type CollectionTypes = { [collection: string]: { id: string } };
+export type { Changes, CollectionSelectors, CollectionTypes, NewRecord, TypedWrite } from '@dukodevs/syncline/store';
+
 type Untyped = { [collection: string]: SyncRecord };
 type Name<C> = keyof C & string;
-/** A new record: the same fields, but the ID is optional. */
-export type NewRecord<T> = Omit<T, 'id'> & { id?: string };
-/** What a patch may set: any field except the ID. */
-export type Changes<T> = Partial<Omit<T, 'id'>>;
-
-export type TypedWrite<C> = {
-  [K in Name<C>]:
-    | { kind: 'put'; collection: K; record: NewRecord<C[K]> }
-    | { kind: 'patch'; collection: K; id: string; fields: Changes<C[K]> }
-    | { kind: 'delete'; collection: K; id: string };
-}[Name<C>];
 
 export interface SyncReduxOptions<C> {
   /** Where the reducer is mounted, and the prefix of action types. Use two names for two engines in one store. Default `syncline`. */
@@ -38,15 +37,6 @@ export interface SyncReduxOptions<C> {
 /** Added to the store's `dispatch`: writes answer with a promise. */
 export interface SyncDispatch {
   <Result>(action: WriteAction<Result>): Promise<Result>;
-}
-
-export interface CollectionSelectors<T> {
-  selectIds(rootState: any): string[];
-  selectEntities(rootState: any): { [id: string]: T };
-  /** Every record, in order. Returns the same array until something changes. */
-  selectAll(rootState: any): T[];
-  selectTotal(rootState: any): number;
-  selectById(rootState: any, id: string): T | undefined;
 }
 
 export interface SyncRedux<C> {
@@ -91,68 +81,28 @@ export interface SyncRedux<C> {
 
 export function createSyncRedux<C extends { [K in keyof C]: { id: string } } = Untyped>(engine: SyncEngine, options: SyncReduxOptions<C> = {}): SyncRedux<C> {
   const name = options.name ?? 'syncline';
-  const optimistic = options.optimistic !== false;
-  const selectState = options.selectState ?? ((root: any) => root[name] as SynclineState);
-  const own = new Set<string>(options.ownSlices ?? []);
-  for (const c of own) if (!engine.collections[c]) throw new Error(`syncline: ownSlices names an unknown collection "${c}"`);
-  const mirrored = Object.keys(engine.collections).filter((c) => !own.has(c) && (engine.collections[c] as { mirror?: boolean }).mirror !== false);
-  /** Collections whose changes reach the store. */
-  const followed = new Set<string>(mirrored.concat(Array.from(own)));
-
-  const collections: SynclineState['collections'] = {};
-  for (const c of mirrored) collections[c] = { ids: [], entities: {} };
-  const reducer = createReducer(
+  const connector = createSyncConnector(engine, {
     name,
-    { hydrated: false, status: engine.status(), conflicts: [], collections, open: [], base: {} },
-    (options.sortComparer ?? {}) as { [collection: string]: Compare },
-  );
-
-  const action = (kind: string, payload: unknown, meta: object = {}) => ({ type: `${name}/${kind}`, payload, meta: { syncline: name, ...meta } });
+    startCall: 'sync.start(store)',
+    ...(options.selectState ? { selectState: options.selectState } : {}),
+    ...(options.optimistic === undefined ? {} : { optimistic: options.optimistic }),
+    ...(options.sortComparer ? { sortComparer: options.sortComparer as { [collection: string]: (a: any, b: any) => number } } : {}),
+    ...(options.ownSlices ? { ownSlices: options.ownSlices } : {}),
+  });
+  const { action, afterOpen } = connector;
 
   // --- Middleware: turn write actions into engine calls -------------------------------------------
 
   let installed = false;
-  let lastRequest = 0;
-  /** Settles when the engine is open. null: start() has not been called. */
-  let opened: Promise<void> | null = null;
-
-  async function afterOpen<T>(fn: () => Promise<T>): Promise<T> {
-    if (!opened) throw new Error('syncline: call sync.start(store) before writing');
-    await opened;
-    return fn();
-  }
-
-  function perform(single: boolean, writes: Write[]): Promise<unknown> {
-    const w = writes[0] as Write;
-    if (!single) return engine.batch(writes);
-    if (w.kind === 'put') return engine.put(w.collection, w.record);
-    return w.kind === 'patch' ? engine.patch(w.collection, w.id, w.fields) : engine.remove(w.collection, w.id);
-  }
 
   const middleware: Middleware<SyncDispatch> = ({ dispatch }) => {
     installed = true;
     const send = dispatch as (a: unknown) => unknown;
-
-    async function write(next: (a: any) => unknown, { type, payload, meta }: WriteAction) {
-      // IDs are chosen here, so the store can show a new record before it is stored.
-      const writes = payload.writes.map((w): Write => (w.kind === 'put' && w.record.id === undefined ? { ...w, record: { ...w.record, id: engine.createId(w.collection) } } : w));
-      const requestId = `${++lastRequest}`;
-      next({ type, payload: { writes }, meta: { ...meta, requestId, optimistic } });
-      try {
-        const result = await afterOpen(() => perform(meta.single, writes));
-        send(action('settled', { requestId }));
-        return result;
-      } catch (err) {
-        send(action('settled', { requestId, error: { code: isSyncError(err) ? err.code : 'ERROR', message: err instanceof Error ? err.message : String(err) } }));
-        throw err;
-      }
-    }
-
     return (next) => (a) => {
       if (!a || !a.meta || a.meta.syncline !== name) return next(a);
       switch (a.type) {
         case `${name}/write`:
-          return write(next, a as WriteAction);
+          return connector.write(next, send, a as WriteAction);
         case `${name}/dismissConflict`:
           next(a);
           return afterOpen(() => engine.dismissConflict(a.payload.id));
@@ -165,122 +115,18 @@ export function createSyncRedux<C extends { [K in keyof C]: { id: string } } = U
     };
   };
 
-  // --- Store updates: turn engine events into actions ---------------------------------------------
-
-  let unsubscribe: (() => void)[] = [];
-  let starting: Promise<void> | null = null;
-
-  async function load(store: { getState(): unknown }, send: (a: unknown) => unknown) {
-    // Records that change while we read them: the event is newer than the page, so it wins.
-    const newer = new Map<string, Set<string>>();
-    const follow = (e: ChangeEvent) => {
-      if (!followed.has(e.collection)) return;
-      const ids = newer.get(e.collection);
-      if (ids) {
-        for (const r of e.upserted) ids.add(r.id);
-        for (const id of e.removed) ids.add(id);
-      }
-      send(action('changed', { collection: e.collection, upserted: e.upserted, removed: e.removed }, { source: e.source }));
-    };
-    unsubscribe = [
-      engine.on('changed', follow),
-      engine.on('status', (status) => send(action('status', status))),
-      engine.on('conflict', (row) => send(action('conflict', row))),
-      engine.on('resolved', (ids) => send(action('resolved', { ids }))),
-      engine.on('rejected', ({ op, code, message }) =>
-        send(action('rejected', { collection: op.collection, recordId: op.recordId, kind: op.kind, ...(op.fields ? { fields: op.fields } : {}), code, message })),
-      ),
-    ];
-    const listening = unsubscribe;
-    for (const collection of followed) {
-      const ids = new Set<string>();
-      newer.set(collection, ids);
-      const records: SyncRecord[] = [];
-      for (let after: string | undefined; ; ) {
-        const page = await engine.list(collection, { limit: 1000, ...(after === undefined ? {} : { after }) });
-        for (const r of page) records.push(r);
-        if (page.length < 1000) break;
-        after = (page[page.length - 1] as SyncRecord).id;
-      }
-      if (unsubscribe !== listening) return; // stopped meanwhile
-      const upserted = records.filter((r) => !ids.has(r.id));
-      newer.delete(collection);
-      // Left over from before a stop(): records that are gone from storage now.
-      const stored = new Set(records.map((r) => r.id));
-      const inStore = collections[collection] ? selectCollection(collection)(store.getState()).ids : [];
-      const removed = inStore.filter((id) => !stored.has(id) && !ids.has(id));
-      if (upserted.length || removed.length) send(action('changed', { collection, upserted, removed }, { source: 'storage' }));
-    }
-    const conflicts = await engine.conflicts();
-    if (unsubscribe !== listening) return;
-    send(action('status', engine.status()));
-    send(action('hydrated', { conflicts }));
-  }
-
-  function stop() {
-    for (const off of unsubscribe) off();
-    unsubscribe = [];
-    starting = opened = null;
-    engine.stop();
-  }
-
-  // --- Selectors ----------------------------------------------------------------------------------
-
-  const cache = new Map<string, CollectionSelectors<SyncRecord>>();
-  const arrays = new WeakMap<EntityState, SyncRecord[]>();
-
-  function selectCollection(collection: string): (root: any) => EntityState {
-    if (!collections[collection]) throw new Error(`syncline: "${collection}" is not in the store (unknown, mirror: false, or in ownSlices)`);
-    return (root) => selectState(root).collections[collection] as EntityState;
-  }
-
-  function selectors(collection: string): CollectionSelectors<SyncRecord> {
-    let s = cache.get(collection);
-    if (s) return s;
-    const select = selectCollection(collection);
-    s = {
-      selectIds: (root) => select(root).ids,
-      selectEntities: (root) => select(root).entities,
-      selectAll(root) {
-        const state = select(root);
-        let all = arrays.get(state);
-        if (!all) arrays.set(state, (all = state.ids.map((id) => state.entities[id] as SyncRecord)));
-        return all;
-      },
-      selectTotal: (root) => select(root).ids.length,
-      selectById(root, id) {
-        const { entities } = select(root);
-        return Object.prototype.hasOwnProperty.call(entities, id) ? entities[id] : undefined;
-      },
-    };
-    cache.set(collection, s);
-    return s;
-  }
-
-  const writeAction = (single: boolean, writes: Write[]) => action('write', { writes }, { kind: 'write', single });
+  const writeAction = (single: boolean, writes: Write[]) => connector.writeAction(single, writes);
 
   const binding = {
-    reducer,
+    reducer: connector.reducer,
     middleware,
-    start(store: { dispatch: (action: any) => unknown; getState(): unknown }, { background = true }: { background?: boolean } = {}) {
-      if (starting) return starting;
-      const state = selectState(store.getState()) as SynclineState | undefined;
+    start(store: { dispatch: (action: any) => unknown; getState(): unknown }, options?: { background?: boolean }) {
+      const state = connector.selectState(store.getState()) as SynclineState | undefined;
       if (!state || !state.collections) throw new Error(`syncline: the reducer is not in the store. Add "${name}: sync.reducer" to configureStore, or pass selectState`);
       if (!installed) throw new Error('syncline: the middleware is not in the store. Add getDefaultMiddleware().prepend(sync.middleware) to configureStore');
-      const open = (opened = engine.open());
-      const run = open.then(async () => {
-        if (starting !== run) return; // stopped meanwhile
-        const loading = load(store, store.dispatch);
-        if (background) engine.start();
-        await loading;
-      });
-      starting = run;
-      run.catch(() => {
-        if (starting === run) stop(); // so start() can be tried again
-      });
-      return run;
+      return connector.start(store.dispatch as (a: AnyAction) => unknown, () => store.getState(), options);
     },
-    stop,
+    stop: connector.stop,
     actions: {
       put: (collection: string, record: object) => writeAction(true, [{ kind: 'put', collection, record: record as SyncRecord }]),
       patch: (collection: string, id: string, fields: object) => writeAction(true, [{ kind: 'patch', collection, id, fields: fields as SyncRecord }]),
@@ -289,11 +135,11 @@ export function createSyncRedux<C extends { [K in keyof C]: { id: string } } = U
       dismissConflict: (id: string) => action('dismissConflict', { id }),
       wipe: () => action('wipe', undefined),
     },
-    selectors,
-    selectCollection,
-    selectStatus: (root: any) => selectState(root).status,
-    selectHydrated: (root: any) => selectState(root).hydrated,
-    selectConflicts: (root: any) => selectState(root).conflicts,
+    selectors: connector.selectors,
+    selectCollection: connector.selectCollection,
+    selectStatus: (root: any) => connector.selectState(root).status,
+    selectHydrated: (root: any) => connector.selectState(root).hydrated,
+    selectConflicts: (root: any) => connector.selectState(root).conflicts,
     engine,
   };
   // The implementation works on untyped records; SyncRedux<C> adds the app's types.

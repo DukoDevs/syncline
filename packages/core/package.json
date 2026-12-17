@@ -63,12 +63,23 @@
         "default": "./dist/cjs/testing.js"
       }
     },
+    "./store": {
+      "import": {
+        "types": "./dist/esm/store.d.ts",
+        "default": "./dist/esm/store.js"
+      },
+      "require": {
+        "types": "./dist/cjs/store.d.ts",
+        "default": "./dist/cjs/store.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "sql",
     "src",
+    "store",
     "testing"
   ],
   "repository": {

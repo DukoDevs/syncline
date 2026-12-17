@@ -9,6 +9,22 @@ npm install @dukodevs/syncline
 
 [Documentation](https://dukodevs.github.io/syncline/) · [Starter app for iOS and Android](https://dukodevs.github.io/syncline/starter/) · [GitHub](https://github.com/DukoDevs/syncline) · [Changelog](https://dukodevs.github.io/syncline/CHANGELOG.html)
 
+## In memory, for your UI
+
+`@dukodevs/syncline/store` keeps the synced records in memory and up to date, for apps that do not use Redux. It has the shape React's `useSyncExternalStore` and Zustand's `useStore` expect:
+
+```ts
+import { createSyncStore } from '@dukodevs/syncline/store';
+
+const sync = createSyncStore<{ todos: Todo }>(engine);
+await sync.start(); // opens the engine, loads the records, starts syncing
+
+const todos = useSyncExternalStore(sync.subscribe, () => sync.selectors('todos').selectAll(sync.getState()));
+await sync.actions.patch('todos', id, { done: true }); // shows at once, resolves once stored
+```
+
+Writes show at once and are undone if storing fails (`optimistic: false` turns that off). Selectors return the same array until the records change, so components redraw only when they have to. With Redux Toolkit, use [`@dukodevs/syncline-redux`](https://dukodevs.github.io/syncline/packages/redux/) instead.
+
 ## Storage
 
 | Platform | Use |
