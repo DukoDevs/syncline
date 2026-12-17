@@ -1,0 +1,26 @@
+{
+  "name": "syncline-web-todo-tanstack-query",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5199 --strictPort"
+  },
+  "dependencies": {
+    "@dukodevs/syncline": "file:../../.packs/syncline-core.tgz",
+    "@dukodevs/syncline-storage-indexeddb": "file:../../.packs/syncline-storage-indexeddb.tgz",
+    "@dukodevs/syncline-tanstack-query": "file:../../.packs/syncline-tanstack-query.tgz",
+    "@tanstack/react-query": "^5.108.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
