@@ -29,7 +29,7 @@ export type { SyncError, SyncErrorCode } from './errors.js';
 // Building blocks, also used by @dukodevs/syncline-server and by custom backends and adapters.
 export { compareHlc, createHlcClock, decodeHlc, encodeHlc } from './hlc.js';
 export type { Hlc, HlcClock, HlcClockOptions } from './hlc.js';
-export { uuidv7 } from './uuid.js';
+export { monotonicUuidv7, uuidv7 } from './uuid.js';
 export type { RandomBytes } from './random.js';
 export { compareVersion, isVersion, nextVersion } from './version.js';
 export { applyOp, compact } from './ops.js';

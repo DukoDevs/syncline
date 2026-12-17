@@ -24,7 +24,7 @@ import {
   type PushResult,
   type SyncRecord,
 } from './types.js';
-import { uuidv7 } from './uuid.js';
+import { monotonicUuidv7 } from './uuid.js';
 import { checkFields, hasOwn, isCollectionName, isId, jsonEqual } from './validate.js';
 import { compareVersion, isVersion } from './version.js';
 
@@ -268,6 +268,9 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const logger = options.logger ?? silentLogger;
   const wallClock = options.wallClock ?? (() => Date.now());
   const random = resolveRandom(options.random, logger, storage.random);
+  /** IDs from this engine sort in the order they were made, also within one millisecond. */
+  const nextUuid = monotonicUuidv7(random);
+  const newId = () => nextUuid(wallClock());
   const random01 = () => {
     const b = random(4);
     return ((b[0] as number) * 0x1000000 + (b[1] as number) * 0x10000 + (b[2] as number) * 0x100 + (b[3] as number)) / 0x100000000;
@@ -328,7 +331,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   async function loadState(tx: StorageTx) {
     let id = await tx.getMeta('clientId');
     if (!id) {
-      id = uuidv7(wallClock(), random);
+      id = newId();
       await tx.setMeta('clientId', id);
     }
     const last = await tx.getMeta('hlc');
@@ -448,7 +451,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   function createId(collection: string): string {
     const { generateId } = configOf(collection);
-    return generateId ? generateId() : uuidv7(wallClock(), random);
+    return generateId ? generateId() : newId();
   }
 
   /** Check a write before opening a transaction, and give a new record its ID. */
@@ -483,7 +486,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       await tx.putShadow(collection, shadow);
     }
     const op: Op = {
-      opId: uuidv7(wallClock(), random),
+      opId: newId(),
       clientId,
       seq: ++seq,
       collection,
@@ -942,7 +945,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           await eachRecord(tx, collection, async (row) => changes.remove(collection, row.id));
         }
         await tx.clear();
-        clientId = uuidv7(wallClock(), random);
+        clientId = newId();
         await tx.setMeta('clientId', clientId);
         await tx.setMeta('schemaVersion', String(options.schemaVersion));
       });

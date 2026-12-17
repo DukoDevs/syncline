@@ -268,7 +268,7 @@ export { isSyncError, syncError } from './errors.js';
 export type { SyncError, SyncErrorCode } from './errors.js';
 export { compareHlc, createHlcClock, decodeHlc, encodeHlc } from './hlc.js';
 export type { Hlc, HlcClock, HlcClockOptions } from './hlc.js';
-export { uuidv7 } from './uuid.js';
+export { monotonicUuidv7, uuidv7 } from './uuid.js';
 export type { RandomBytes } from './random.js';
 export { compareVersion, isVersion, nextVersion } from './version.js';
 export { applyOp, compact } from './ops.js';
@@ -914,6 +914,13 @@ export declare const MAX_PULL_LIMIT = 1000;
 ```ts
 import type { RandomBytes } from './random.js';
 export declare function uuidv7(nowMs: number, random: RandomBytes): string;
+/**
+ * A source of UUIDv7s in which each one sorts after the one before, also within one millisecond
+ * and when the clock steps back (RFC 9562 §6.2, method 2: within a millisecond the random part of
+ * the previous ID is incremented). So records made one after another on a device sort in the order
+ * they were made.
+ */
+export declare function monotonicUuidv7(random: RandomBytes): (nowMs: number) => string;
 ```
 
 ### validate.d.ts
