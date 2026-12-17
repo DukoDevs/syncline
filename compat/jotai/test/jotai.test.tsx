@@ -53,7 +53,8 @@ test('components follow local and remote changes; derived atoms of your own buil
     const status: SyncStatus = useAtomValue(sync.status);
     setFilter = useSetAtom(filterAtom);
     if (!ready) return <p>loading</p>;
-    return <p>{`${shown.map((todo) => todo.title).join(',')} (${status.pending} to sync)`}</p>;
+    // Sorted by title: records made in the same millisecond have no set order.
+    return <p>{`${shown.map((todo) => todo.title).sort().join(',')} (${status.pending} to sync)`}</p>;
   }
 
   let r!: ReactTestRenderer;
@@ -74,7 +75,7 @@ test('components follow local and remote changes; derived atoms of your own buil
   await other.actions.put('todos', { title: 'eggs', done: false });
   await other.engine.sync();
   await act(async () => void (await sync.engine.sync()));
-  assert.match(text(r), /milk,eggs \(0 to sync\)/);
+  assert.match(text(r), /eggs,milk \(0 to sync\)/);
 
   // A sync re-renders once per real change of what the component reads, not once per engine event.
   let changes = 0;
@@ -120,13 +121,13 @@ test('Providers and createStore(): each Jotai store follows the same records', a
 
   const a = createStore();
   const b = createStore();
-  const titles = (s: typeof a) => s.get(sync.collection('todos')).map((todo) => todo.title);
+  const titles = (s: typeof a) => s.get(sync.collection('todos')).map((todo) => todo.title).sort(); // same-millisecond records have no set order
   const offA = a.sub(sync.collection('todos'), () => {});
   const offB = b.sub(sync.collection('todos'), () => {});
   assert.deepEqual(titles(a), ['milk'], 'current on mount');
   await sync.actions.put('todos', { title: 'eggs', done: false });
-  assert.deepEqual(titles(a), ['milk', 'eggs']);
-  assert.deepEqual(titles(b), ['milk', 'eggs']);
+  assert.deepEqual(titles(a), ['eggs', 'milk']);
+  assert.deepEqual(titles(b), ['eggs', 'milk']);
   offA();
   offB();
 
