@@ -61,7 +61,8 @@ test('useQuery and useMutation: local writes and remote changes reach the screen
     if (!todos || !status) return <p>loading</p>;
     const typed: Todo[] = todos;
     const s: SyncStatus = status;
-    return <p>{`${typed.map((todo) => todo.title).join(',')} (${s.pending} to sync)`}</p>;
+    // Sorted by title: records made in the same millisecond on different devices have no set order.
+    return <p>{`${typed.map((todo) => todo.title).sort().join(',')} (${s.pending} to sync)`}</p>;
   }
 
   let r!: ReactTestRenderer;
@@ -77,7 +78,7 @@ test('useQuery and useMutation: local writes and remote changes reach the screen
   await other.actions.put('todos', { title: 'eggs', done: false });
   await other.engine.sync();
   await act(async () => void (await sync.engine.sync()));
-  await until(() => text(r).includes('milk,eggs (0 to sync)'), 'the todo from the other device');
+  await until(() => text(r).includes('eggs,milk (0 to sync)'), 'the todo from the other device');
   assert.equal(reads, first, 'the cache was updated in place, never read again');
   assert.deepEqual(errors, []);
   act(() => r.unmount());
