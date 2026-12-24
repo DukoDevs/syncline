@@ -2,7 +2,7 @@
 
 Offline-first data sync for React Native and the web. It works with any backend, has **no runtime dependencies** and connects directly to **Redux Toolkit**, **Zustand**, **Jotai** and **TanStack Query**.
 
-> **Status: v0.1.0, the first release.** Before 1.0 a minor version may change the API; the [changelog](CHANGELOG.md) says how to migrate. The protocol is v1 and stable.
+> **Status: v0.2.0.** Before 1.0 a minor version may change the API; the [changelog](CHANGELOG.md) says how to migrate. The protocol is v1 and stable.
 
 ```bash
 npm install @dukodevs/syncline @dukodevs/syncline-redux @dukodevs/syncline-storage-sqlite   # or -storage-indexeddb on the web

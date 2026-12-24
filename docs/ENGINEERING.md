@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | Phases 0 to 5 done. Released 0.1.0, 0.1.1 and 0.1.2 on 2026-12-14, published from CI with npm trusted publishing. A starter app for iOS and Android is in `starter/`. Next: Phase 6 (adoption). |
+| **Status** | Phases 0 to 5 done. Released 0.1.0, 0.1.1 and 0.1.2 on 2026-12-14, and 0.2.0 on 2026-12-24 (Zustand, Jotai and TanStack Query bindings), published from CI. A starter app for iOS and Android is in `starter/`. Next: Phase 6 (adoption). |
 | **Document owner** | Project maintainer |
 | **Last updated** | 2026-12-17 |
 | **Applies to** | `syncline` monorepo, all packages |
