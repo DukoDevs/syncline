@@ -405,6 +405,100 @@
           }
         }
       ]
+    },
+    {
+      "name": "an op converted to a new shape after it was applied is still a duplicate",
+      "description": "A client may convert the fields of a sent op after an app update (spec \u00a74.2). The server decides by seq, not by content, and keeps what it applied (spec \u00a75.2).",
+      "config": {
+        "collections": {
+          "todos": {}
+        },
+        "now": 1733900000000
+      },
+      "steps": [
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 1,
+              "clientId": "A",
+              "ops": [
+                {
+                  "opId": "A-1",
+                  "clientId": "A",
+                  "seq": 1,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "put",
+                  "fields": {
+                    "done": true
+                  },
+                  "baseVersion": null,
+                  "hlc": "001733900000000:00000:A"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "A-1",
+                  "status": "applied",
+                  "version": {
+                    "$capture": "v1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "push": {
+            "user": "u1",
+            "body": {
+              "protocol": 1,
+              "schemaVersion": 2,
+              "clientId": "A",
+              "ops": [
+                {
+                  "opId": "A-1",
+                  "clientId": "A",
+                  "seq": 1,
+                  "collection": "todos",
+                  "recordId": "r1",
+                  "kind": "put",
+                  "fields": {
+                    "status": "done"
+                  },
+                  "baseVersion": null,
+                  "hlc": "001733900000000:00000:A"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 200,
+            "body": {
+              "results": [
+                {
+                  "opId": "A-1",
+                  "status": "duplicate",
+                  "version": {
+                    "$same": "v1"
+                  },
+                  "deleted": false,
+                  "fields": {
+                    "done": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

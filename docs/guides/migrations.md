@@ -1,6 +1,6 @@
 # Changing your data later
 
-Apps change. Old app versions stay on phones for months, so new and old versions sync with the same server at the same time. Three tools handle that.
+Apps change. Old app versions stay on phones for months, so new and old versions sync with the same server at the same time. Four tools handle that.
 
 ## 1. Adding fields needs nothing
 
@@ -27,9 +27,37 @@ engine.on('status', (s) => {
 });
 ```
 
-## 3. Rewriting existing records
+## 3. `migrateChange` converts changes that are still waiting
 
-To change records that are already stored, do it as ordinary writes, once, when the new app version starts, **before it syncs**. They sync like any other change, so other devices get them too:
+After an update, changes the old version made offline are still in the outbox, in the old shape. Convert them with `migrateChange`, in the same release that raises `schemaVersion`:
+
+```ts
+const engine = createSyncEngine({
+  // ...
+  schemaVersion: 2,
+  migrateChange({ collection, fields }, from) {
+    if (from < 2 && collection === 'todos' && 'done' in fields) {
+      const { done, ...rest } = fields;
+      return { ...rest, status: done ? 'done' : 'open' };
+    }
+    return fields;
+  },
+});
+```
+
+`open()` calls it once for each waiting `put` and `patch`, before anything syncs. Each change keeps the time the user made it, so it does not win over newer edits from other devices.
+
+- **A `patch` has only the fields that were set**, so check that a field is there before converting it.
+- **`from` is the version the data was last opened with.** Users skip versions, so handle every older one: `if (from < 2) …`, then `if (from < 3) …`.
+- **Leave fields that are already in the new shape alone**, as above. After a downgrade, or with an old browser tab still open, the function can see them.
+- **It must be synchronous.** If it throws, `open()` rejects and nothing has changed.
+- **A change the server already has stays in the old shape there**, when only its answer was lost. The app and your server see it like any other old record.
+
+Without `migrateChange`, waiting changes are sent as they are, with the new `schemaVersion`. A server that refuses the old shape then rejects them, and the user's edits are rolled back.
+
+## 4. Rewriting existing records
+
+`migrateChange` does not touch records that are already synced. To change those, do it as ordinary writes, once, when the new app version starts. They sync like any other change, so other devices get them too:
 
 ```ts
 await sync.start(store, { background: false }); // load the records, but don't sync yet
@@ -37,7 +65,7 @@ if (!(await alreadyMigrated())) {
   const todos = await engine.getAll('todos');
   await engine.batch(
     todos
-      .filter((t) => 'done' in t)
+      .filter((t) => 'done' in t && !('status' in t))
       .map((t) => ({ kind: 'patch', collection: 'todos', id: t.id, fields: { status: t.done ? 'done' : 'open' } })),
   );
   await markMigrated(); // for example in AsyncStorage or localStorage
@@ -45,18 +73,7 @@ if (!(await alreadyMigrated())) {
 engine.start(); // now sync in the background
 ```
 
-`getAll` returns what the user sees, including changes that are still waiting to be sent, so the rewrite converts those too.
-
-**Changes made offline by the old version.** They are still in the outbox after the update, in the old shape, and every request carries the app's current `schemaVersion`, so the server cannot tell them apart ([#18](https://github.com/DukoDevs/syncline/issues/18)). Before a change is sent, it is merged with later changes to the same record. So:
-
-- **If the server still accepts the old field** (the "accept both" step in §2), the patch above is enough, and the order does not matter.
-- **If the server already refuses it**, a patch would be merged with the waiting change and carry the old field along, and the server would reject both. Rewrite with a `put` that leaves the old field out, before the first sync:
-
-  ```ts
-  .map(({ done, ...todo }) => ({ kind: 'put', collection: 'todos', record: { ...todo, status: done ? 'done' : 'open' } }))
-  ```
-
-  A `put` replaces the whole record, so it also counts as a new edit of every field. That is why accepting both shapes for a while is the gentler path.
+Use a `patch` where you can. A `put` that leaves the old field out also removes it, but it replaces the whole record and counts as a new edit of every field, so it can beat newer edits from other devices.
 
 `batch` stores all changes in one transaction: all or none. For large changes, it is often simpler to migrate on the server with `sync.write([...])`, which reaches every device on its next sync.
 

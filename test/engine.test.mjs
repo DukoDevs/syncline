@@ -128,7 +128,7 @@ test("a fast clock in one partition does not let another user's older edit win (
   assert.equal((await b.get('notes', 'n1')).text, 'newer, from b');
 });
 
-test('a data migration keeps edits the old app version made offline (docs/guides/migrations.md §3)', async () => {
+test('a data migration keeps edits the old app version made offline (docs/guides/migrations.md §4)', async () => {
   const refuseDone = (op) => (op.fields && 'done' in op.fields ? 'done was replaced by status' : null);
   const asPatch = (t) => ({ kind: 'patch', collection: 'todos', id: t.id, fields: { status: t.done ? 'done' : 'open' } });
   const asPut = ({ done, ...t }) => ({ kind: 'put', collection: 'todos', record: { ...t, status: done ? 'done' : 'open' } });
@@ -156,6 +156,102 @@ test('a data migration keeps edits the old app version made offline (docs/guides
   assert.equal(await update({ validate: refuseDone, rewrite: asPut }), 'done');
   // What the guide warns about: a patch carries the waiting change's old field along, and both are refused.
   assert.equal(await update({ validate: refuseDone, rewrite: asPatch }), undefined);
+});
+
+test('migrateChange converts changes the old app version left in the outbox (issue #18)', async () => {
+  const refuseDone = (op) => (op.fields && 'done' in op.fields ? 'done was replaced by status' : null);
+  const migrateChange = ({ fields: { done, ...rest } }) => (done === undefined ? rest : { ...rest, status: done ? 'done' : 'open' });
+  const { make, server, clock } = setup({ validate: refuseDone });
+  await server.write([{ kind: 'put', collection: 'todos', id: 't1', fields: { title: 'milk', status: 'open' } }]);
+  const storage = memoryStorage();
+  const offline = { push: () => Promise.reject(syncError('NETWORK', 'offline')), pull: () => Promise.reject(syncError('NETWORK', 'offline')) };
+  const setupV1 = await opened(make({ storage }));
+  await setupV1.sync();
+  const v1 = await opened(make({ storage, transport: offline }));
+  clock.now += 10;
+  await v1.patch('todos', 't1', { done: true });
+  await v1.sync(); // fails, but marks the op as sent
+  await v1.put('todos', { id: 't2', title: 'eggs', done: false });
+  await v1.patch('todos', 't1', { title: 'oat milk' }); // a second op for t1, never sent
+  assert.equal(await v1.pendingCount(), 3);
+
+  // Another device renames t1 after that, before this one is back online.
+  clock.now += 10;
+  const other = await opened(make({ schemaVersion: 2 }));
+  await other.sync();
+  await other.patch('todos', 't1', { title: 'soy milk' });
+  await other.sync();
+
+  clock.now += 10;
+  const calls = [];
+  const v2 = await opened(make({ storage, schemaVersion: 2, migrateChange: (c, from) => (calls.push([c.kind, c.id, from]), migrateChange(c)) }));
+  assert.deepEqual(calls, [['patch', 't1', 1], ['put', 't2', 1], ['patch', 't1', 1]]);
+  assert.deepEqual(await v2.getAll('todos'), [{ id: 't1', title: 'oat milk', status: 'done' }, { id: 't2', title: 'eggs', status: 'open' }], 'shown in the new shape');
+  assert.equal(await v2.pendingCount(), 3);
+  const rejected = [];
+  v2.on('rejected', (r) => rejected.push(r));
+  assert.equal((await v2.sync()).ok, true);
+  assert.deepEqual(rejected, []);
+  await other.sync();
+  const expected = [{ id: 't1', title: 'soy milk', status: 'done' }, { id: 't2', title: 'eggs', status: 'open' }];
+  assert.deepEqual(await other.getAll('todos'), expected, 'the edit keeps its time, so the newer title wins');
+  assert.deepEqual(await v2.getAll('todos'), expected);
+});
+
+test('migrateChange: a change the server had already applied is not applied twice', async () => {
+  const { make, server } = setup();
+  const storage = memoryStorage();
+  const inner = serverTransport(server);
+  const v1 = await opened(make({ storage, transport: { ...inner, push: async (r) => (await inner.push(r), Promise.reject(syncError('NETWORK', 'answer lost'))) } }));
+  await v1.put('todos', { id: 't1', done: true });
+  await v1.sync();
+  const v2 = await opened(make({ storage, schemaVersion: 2, migrateChange: () => ({ status: 'done' }) }));
+  assert.equal((await v2.sync()).ok, true);
+  assert.equal(await v2.pendingCount(), 0);
+  assert.deepEqual(await v2.getAll('todos'), [{ id: 't1', done: true }], 'as if v1 had synced before the update');
+  assert.equal((await server.records()).length, 1);
+});
+
+test('migrateChange: a failure rejects open() and changes nothing, and it can be tried again', async () => {
+  const { make } = setup();
+  const storage = memoryStorage();
+  const v1 = await opened(make({ storage }));
+  await v1.put('todos', { id: 't1', done: true });
+  await v1.put('todos', { id: 't2', done: true });
+  let broken = true;
+  const v2 = make({
+    storage,
+    schemaVersion: 2,
+    migrateChange: ({ id }) => {
+      if (broken && id === 't2') throw new Error('bug in the app');
+      return { status: 'done' };
+    },
+  });
+  await assert.rejects(v2.open(), /bug in the app/);
+  assert.deepEqual(strip(await v1.getAll('todos')), [{ done: true }, { done: true }], 'all or nothing');
+  await assert.rejects(make({ storage, schemaVersion: 2, migrateChange: () => undefined }).open(), (e) => e.code === 'INVALID' && /migrateChange/.test(e.message));
+  broken = false;
+  await v2.open();
+  assert.deepEqual(strip(await v2.getAll('todos')), [{ status: 'done' }, { status: 'done' }]);
+});
+
+test('migrateChange runs only when schemaVersion goes up, and never for deletes', async () => {
+  const { make } = setup();
+  const storage = memoryStorage();
+  let calls = 0;
+  const open = (schemaVersion) => opened(make({ storage, schemaVersion, migrateChange: ({ fields }) => (calls++, fields) }));
+  const v2 = await open(2); // a new install
+  await v2.put('todos', { id: 't1', n: 1 });
+  await v2.sync();
+  await v2.remove('todos', 't1');
+  await open(3);
+  assert.equal(calls, 0, 'deletes have no fields');
+  await (await open(3)).put('todos', { id: 't2', n: 1 });
+  await open(3); // the same version
+  await open(2); // an older one
+  assert.equal(calls, 0);
+  await open(3);
+  assert.equal(calls, 1);
 });
 
 test('a rejected write is rolled back and reported', async () => {

@@ -388,7 +388,7 @@ Android ships the SQLite version of each OS release, and RN's minimum Android (A
 
 ### 10.3 Data and protocol compatibility
 
-- **Storage migrations** (Syncline's own tables) are forward-only and run inside a transaction at `open()`. A failed migration leaves the old data untouched, and storage written by a newer version is refused. **App data** changes are ordinary writes plus `schemaVersion` and `minSchemaVersion`: see [docs/guides/migrations.md](guides/migrations.md).
+- **Storage migrations** (Syncline's own tables) are forward-only and run inside a transaction at `open()`. A failed migration leaves the old data untouched, and storage written by a newer version is refused. **App data** changes are ordinary writes plus `schemaVersion` and `minSchemaVersion`, and `migrateChange` converts what is still in the outbox ([ADR 0031](adr/0031-convert-queued-changes-on-open.md)): see [docs/guides/migrations.md](guides/migrations.md).
 - **Protocol version** is sent with every request. The server supports versions *N* and *N-1* for at least 12 months after *N* ships.
 - **Unknown fields are kept.** Clients store and forward record fields they don't recognise, so an older app version never erases data written by a newer one.
 
