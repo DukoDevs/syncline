@@ -75,6 +75,19 @@ export interface SyncEngineOptions {
     };
     /** The app's data schema version, sent with every request. A positive integer. */
     schemaVersion: number;
+    /**
+     * Convert a change that an older app version made and the server has not answered yet. `open()`
+     * calls it once per waiting `put` and `patch` when `schemaVersion` has gone up; `from` is the
+     * version it was last opened with. Return the fields in the new shape, or as they are if there is
+     * nothing to convert. A patch has only the fields that were set. If it throws, `open()` rejects
+     * and nothing has changed. See docs/guides/migrations.md.
+     */
+    migrateChange?: (change: {
+        kind: 'put' | 'patch';
+        collection: string;
+        id: string;
+        fields: Fields;
+    }, from: number) => Fields;
     /** Milliseconds since the epoch. Default Date.now. */
     wallClock?: () => number;
     /** Random bytes for IDs. See ENGINEERING.md §10.2 for the default. */

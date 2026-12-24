@@ -131,6 +131,8 @@ Before an operation is **sent** for the first time, a client MAY merge it with a
 
 Once an operation has been sent, even if no answer arrived, the client MUST NOT change or drop it except as a result of a push response. The server may already have applied it.
 
+There is one exception. When an app update changes the shape of its data, the client MAY convert the `fields` of a waiting operation, sent or not, to the new shape. The converted operation MUST describe the same change and keep everything else: `opId`, `seq`, `kind`, `baseVersion` and `hlc`. A server that already processed the operation answers `duplicate` (§5.2) and keeps the old shape, as if the client had synced before the update. No later edit may be merged into a sent operation this way, because a `duplicate` would lose it.
+
 ---
 
 ## 5. Push

@@ -53,6 +53,14 @@ export interface SyncEngineOptions {
   collections: { [name: string]: CollectionConfig };
   /** The app's data schema version, sent with every request. A positive integer. */
   schemaVersion: number;
+  /**
+   * Convert a change that an older app version made and the server has not answered yet. `open()`
+   * calls it once per waiting `put` and `patch` when `schemaVersion` has gone up; `from` is the
+   * version it was last opened with. Return the fields in the new shape, or as they are if there is
+   * nothing to convert. A patch has only the fields that were set. If it throws, `open()` rejects
+   * and nothing has changed. See docs/guides/migrations.md.
+   */
+  migrateChange?: (change: { kind: 'put' | 'patch'; collection: string; id: string; fields: Fields }, from: number) => Fields;
   /** Milliseconds since the epoch. Default Date.now. */
   wallClock?: () => number;
   /** Random bytes for IDs. See ENGINEERING.md §10.2 for the default. */
@@ -432,6 +440,26 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     if (ops.length === 0) await tx.deleteShadow(collection, id);
     await setView(tx, changes, collection, id, fields, shadow.version);
     return fields;
+  }
+
+  /**
+   * Convert the outbox to the app's new data shape. Also ops marked as sent: that only means a push
+   * was tried. Only the fields change, so a server that has the op already answers `duplicate`
+   * (spec §4.2, ADR 0031).
+   */
+  async function migrateOps(tx: StorageTx) {
+    const { migrateChange, schemaVersion } = options;
+    const from = Number(await tx.getMeta('schemaVersion'));
+    if (!migrateChange || !from || from >= schemaVersion) return;
+    for (const op of await tx.listOps()) {
+      const { kind, collection, recordId: id } = op;
+      if (kind === 'delete') continue;
+      const fields = migrateChange({ kind, collection, id, fields: op.fields as Fields }, from);
+      const problem = checkFields(fields);
+      if (problem) throw syncError('INVALID', `syncline: migrateChange: ${problem}`);
+      await tx.putOp({ ...op, fields });
+      await rebase(tx, new Changes(), collection, id);
+    }
   }
 
   // --- Writes ----------------------------------------------------------------------------------
@@ -826,6 +854,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       let pending = 0;
       await storage.transaction(async (tx) => {
         await loadState(tx);
+        await migrateOps(tx);
         await tx.setMeta('schemaVersion', String(options.schemaVersion));
         pending = await tx.countOps();
       });
