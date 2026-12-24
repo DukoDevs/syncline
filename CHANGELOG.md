@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-12-17)
+## 0.2.0 (2026-12-24)
 
 Synced data for Zustand, Jotai and TanStack Query, and for apps with no state library. Redux apps need no changes; check **Changed** below if you run the reference server.
 
