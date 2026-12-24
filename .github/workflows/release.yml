@@ -37,17 +37,8 @@ jobs:
           done
       - name: Publish
         # Each package on npmjs.com trusts DukoDevs/syncline, workflow release.yml, environment npm.
-        run: |
-          tag=latest
-          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
-          # core first: the others name it as a peer.
-          for dir in core redux storage-indexeddb storage-sqlite server; do
-            if [ "$(node -p "require('./packages/$dir/package.json').private === true")" = true ]; then
-              echo "skip $dir (private)"; continue
-            fi
-            name=$(node -p "require('./packages/$dir/package.json').name")
-            if npm view "$name@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
-              echo "skip $name@${GITHUB_REF_NAME#v} (already published; a rerun goes on with the rest)"; continue
-            fi
-            (cd packages/$dir && npm publish --provenance --access public --tag $tag)
-          done
+        # A package's first version cannot: only then does it use the environment secret NPM_TOKEN
+        # (docs/RELEASING.md). The script stops before publishing anything if that is needed and missing.
+        env:
+          FIRST_PUBLISH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/publish.mjs

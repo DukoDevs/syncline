@@ -9,7 +9,12 @@ Packages are published to npm by the [release workflow](../.github/workflows/rel
 3. **Trusted publishing, no token.** Each package's *Settings* page on npmjs.com has a trusted publisher: GitHub Actions, organization `DukoDevs`, repository `syncline`, workflow `release.yml`, environment `npm`, with *Allow npm publish* ticked. npm then accepts a publish only from that workflow, in that environment, and there is no token to leak or renew.
 4. **An approval for every publish.** In GitHub, the `npm` environment of `DukoDevs/syncline` names a required reviewer and accepts only `v*` tags, so every publish waits for a maintainer.
 
-**A package published for the first time** (for example `@dukodevs/syncline-react`) cannot have a trusted publisher yet, because npm only offers it for packages that exist. Publish its first version with a short-lived granular token stored as the environment secret `NPM_TOKEN` and passed as `NODE_AUTH_TOKEN` to the publish step, add the trusted publisher, then remove the secret and revoke the token.
+**A package published for the first time** (for example `@dukodevs/syncline-react`) cannot have a trusted publisher yet, because npm only offers it for packages that exist. [`scripts/publish.mjs`](../scripts/publish.mjs), which the workflow runs, gives that package, and only that one, the environment secret `NPM_TOKEN`; the others still publish with OIDC. Without the secret it stops before publishing anything. `node scripts/publish.mjs --dry-run` shows which packages need it. So:
+
+1. On npmjs.com, create a granular access token: *Read and write* on the `@dukodevs` scope (it cannot name a package that does not exist yet), expiring in 1 day.
+2. Store it in the `npm` environment, not as a repository secret: `! pbpaste | gh secret set NPM_TOKEN --env npm --repo DukoDevs/syncline`.
+3. Release as below.
+4. Add the trusted publisher to each new package (step 3 above), then remove the secret (`gh secret delete NPM_TOKEN --env npm --repo DukoDevs/syncline`) and revoke the token on npmjs.com.
 
 ## Each release
 
@@ -24,7 +29,7 @@ git switch main && git pull
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-The workflow checks that the tag matches every package's version, runs `npm run verify` again and publishes `core` first. A version with a suffix (`0.2.0-next.1`) goes to the `next` dist-tag; others to `latest`.
+The workflow checks that the tag matches every package's version, runs `npm run verify` again and publishes every package that is not private, `core` first. A version with a suffix (`0.2.0-next.1`) goes to the `next` dist-tag; others to `latest`.
 
 **After it is on npm**, move the [starter](../starter/README.md) to the new version. It installs from npm, so it cannot move before the release is published:
 

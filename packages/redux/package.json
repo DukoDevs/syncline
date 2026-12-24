@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-redux",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Redux Toolkit binding for Syncline: offline-first synced data in your Redux store, with optimistic writes, sync status, selectors and conflict handling.",
   "keywords": [
     "offline-first",
@@ -56,7 +56,7 @@
   "dependencies": {},
   "peerDependencies": {
     "@reduxjs/toolkit": ">=1.9.0",
-    "@dukodevs/syncline": "0.1.2",
+    "@dukodevs/syncline": "0.2.0",
     "redux": ">=4.0.0"
   },
   "peerDependenciesMeta": {

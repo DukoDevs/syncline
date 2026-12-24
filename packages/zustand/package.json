@@ -1,6 +1,6 @@
 {
   "name": "@dukodevs/syncline-zustand",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Zustand binding for Syncline: offline-first synced data in your Zustand store, with optimistic writes, sync status, selectors and conflict handling. Zero dependencies.",
   "keywords": [
     "offline-first",
@@ -53,7 +53,7 @@
   "bugs": "https://github.com/DukoDevs/syncline/issues",
   "dependencies": {},
   "peerDependencies": {
-    "@dukodevs/syncline": "0.1.2",
+    "@dukodevs/syncline": "0.2.0",
     "zustand": ">=4.5.0"
   },
   "peerDependenciesMeta": {
